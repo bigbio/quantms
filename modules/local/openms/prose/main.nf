@@ -4,8 +4,8 @@ process PROSE {
     label 'openms'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/jpfeuffer/openms-tools-thirdparty-sif:quantms-onnx-v2' :
-        'ghcr.io/jpfeuffer/openms-tools-thirdparty:quantms-onnx-v2' }"
+        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0656811915ff6e590f9965a745f66780f7ed5ef7e16fbafcd3cc19e6ecb87637' :
+        'ghcr.io/openms/openms-tools-thirdparty@sha256:bd797ca3efc1a4ca9000b2aa2ca0a3c6b748da0fa70d50a1ba2604728179c0f5' }"
 
     input:
     tuple val(meta), path(ms_file), path(database)
@@ -45,12 +45,14 @@ process PROSE {
 
     """
     # ProSE rescoring with its in-process Percolator is mandatory in quantms: downstream steps need Percolator PEPs.
+    # ProSE of the pinned OpenMS image writes per-file identifications only as idXML (an idparquet -out is
+    # OpenMS/OpenMS#10450, not merged yet); the idXML is converted to idparquet below and not kept.
     ProSE \\
         -in ${vendorPath.call(ms_file)} \\
         -database "${database}" \\
-        -out ${ms_file.baseName}_prose.idparquet \\
+        -out_idxml ${ms_file.baseName}_prose.idXML \\
         -summary_out ${ms_file.baseName}_prose_summary.yaml \\
-        -rescore \\
+        -Search:rescore true \\
         -threads $task.cpus \\
         -Search:enzyme "${meta.enzyme}" \\
         -Search:peptide:enzyme_specificity ${specificity} \\
@@ -93,6 +95,13 @@ process PROSE {
         echo "ERROR: ProSE did not add PeptDeep predicted features for ${ms_file} (OpenMS without ONNX support or missing models?). See ${ms_file.baseName}_prose.log; use --prose_peptdeep false to rescore without predicted features." >&2
         exit 1
     fi
+
+    IDFileConverter \\
+        -in ${ms_file.baseName}_prose.idXML \\
+        -out ${ms_file.baseName}_prose.idparquet \\
+        -threads $task.cpus \\
+        2>&1 | tee -a ${ms_file.baseName}_prose.log
+    rm ${ms_file.baseName}_prose.idXML
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

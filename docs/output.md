@@ -136,8 +136,6 @@ results/
 │   ├── psm_features/          # PSM features extraction
 │   ├── psm_clean/             # Cleaned PSM data
 │   ├── percolator/            # Percolator rescoring results
-│   ├── consensusid/           # ConsensusID results
-│   ├── fdr_consensusid/       # FDR calculation results
 │   └── id_filter/             # Filtered identification results
 ├── quant_tables/              # Quantification tables and results
 ├── qpx/                       # qpx results

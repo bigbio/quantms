@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
-- **ProSE search engine**: OpenMS ProSE (`--search_engines prose`) is supported and is the new default. ProSE rescores PSMs with its in-process Percolator (`-rescore`) and writes `.idparquet` directly, so no separate rescoring or conversion step runs for it; the pipeline fails if the internal rescoring did not happen. Results are stored as `.idparquet`.
+- **ProSE search engine**: OpenMS ProSE (`--search_engines prose`) is supported and is the new default. ProSE rescores PSMs with its in-process Percolator (`-Search:rescore true`), so no separate rescoring step runs for it; the pipeline fails if the internal rescoring did not happen. ProSE writes idXML (`-out_idxml`), which the module converts to `.idparquet` with IDFileConverter until ProSE `.idparquet` output (OpenMS/OpenMS#10450) is in the pinned image.
 - **Direct vendor file reading**: Thermo `.raw` files and Bruker `.d` directories are read directly by the OpenMS tools (no mzML conversion) by default. New `--convert_raw` restores the ThermoRawFileParser conversion; steps that need mzML fail with an explicit error for unconverted vendor files.
 - [#739](https://github.com/bigbio/quantms/issues/739) **Distributed LFQ feature finding**: ProteomicsLFQ feature detection runs per run (`-detect_only -feat_dir`) and a final ProteomicsLFQ task combines the `.featureParquet` checkpoints (new `--lfq_distributed_featurefinding`, default `true`).
 - **ProSE PeptDeep rescoring**: ProSE adds PeptDeep (ONNX) predicted MS2 and RT features before its internal Percolator rescoring (new `--prose_peptdeep`, default `true`, and `--prose_peptdeep_instrument`). The pipeline fails if the predicted features were not computed (OpenMS without ONNX Runtime or models); `--prose_peptdeep false` opts out explicitly.
@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bumped `pmultiqc` to `0.0.47`.
 - Bumped `qpx` to `1.1.5` via the shared `bigbio/qpx/openmsconsensus` nf-module (protein-properties batched rewrite for the pyarrow 2 GB crash on large TMT, bigbio/qpx#338, plus the OpenMS run/identity recovery fixes). The MuData view is now written by `qpxc convert` itself and no longer rebuilt by the module.
-- OpenMS tools image temporarily pinned to the test build `ghcr.io/jpfeuffer/openms-tools-thirdparty:quantms-onnx-v2` (OpenMS develop incl. OpenMS/OpenMS#10449, #10452–#10455, #10457, #10461, #10465, #10469, plus open #9975, #10450, #10460 and #10462: ONNX Runtime 1.30.0 and PeptDeep models, no Bruker SDK); to be replaced by the bigbio retag once these are merged.
+- OpenMS tools image pinned by digest to the OpenMS nightly of 2026-10-27 (OpenMS develop bd790fca41: ProSE `-Search:rescore` OpenMS/OpenMS#10578, ONNX Runtime and PeptDeep models OpenMS/OpenMS#10462 and #9975, SDK-free Bruker calibration OpenMS/OpenMS#10469, ProteomicsLFQ checkpoint fixes, no Bruker SDK): `ghcr.io/openms/openms-tools-thirdparty@sha256:bd797ca3…` and SIF `oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:06568119…`. To be replaced by the bigbio retag `2026.10.27` (bigbio/quantms-containers#32).
 
 ## [1.9.0] bigbio/quantms - [06/08/2026] - [Cambridge]
 
