@@ -87,6 +87,133 @@ def validateInputParameters() {
     if (retired_consensusid) {
         error("The parameter(s) ${retired_consensusid.collect { p -> "`--${p}`" }.join(', ')} have been removed together with ConsensusID (removed from OpenMS). Results of several search engines are combined by quantms-rescoring in the PSM rescoring step and cannot be tuned with ConsensusID settings; drop these parameters from your config.")
     }
+
+    // Batching controls: fail before any task runs
+    batchControl(params, 'prose_batch_size', 'prose_batches')
+    batchControl(params, 'lfq_feature_batch_size', 'lfq_feature_batches')
+}
+
+//
+// A positive integer parameter, or null if unset. A flag given without a value (true), fractions and
+// strings are rejected, not coerced.
+//
+def positiveIntegerParam(Map p, String name) {
+    def v = p[name]
+    if (v == null) {
+        return null
+    }
+    def integral = (v instanceof Integer || v instanceof Long || v instanceof BigInteger)
+    if (!integral || v <= 0) {
+        error("`--${name}` must be a positive integer (got '${v}').")
+    }
+    return v as Integer
+}
+
+//
+// Validated batching control from a mutually exclusive pair of optional positive-integer parameters:
+// the maximum number of runs per task (size) or the number of tasks (count). Returns [size: s, count: c],
+// unset parameters as null.
+//
+def batchControl(Map p, String size_name, String count_name) {
+    def size = positiveIntegerParam(p, size_name)
+    def count = positiveIntegerParam(p, count_name)
+    if (size != null && count != null) {
+        error("`--${size_name}` (runs per task) and `--${count_name}` (number of tasks) are mutually exclusive; set only one of them.")
+    }
+    return [size: size, count: count]
+}
+
+//
+// Split an ordered list into consecutive batches: at most 'size' items each, or min('count', n) batches
+// whose sizes differ by at most one, or one batch if both are null. Order is kept; no batch is empty.
+//
+def partitionIntoBatches(List items, Integer size, Integer count) {
+    if (size != null && count != null) {
+        error("partitionIntoBatches: give a batch size or a batch count, not both")
+    }
+    if ((size != null && size < 1) || (count != null && count < 1)) {
+        error("partitionIntoBatches: batch size and count must be positive (got size ${size}, count ${count})")
+    }
+    def n = items.size()
+    if (n == 0) {
+        return []
+    }
+    if (size != null) {
+        return items.collate(size).collect { b -> new ArrayList(b) }
+    }
+    def k = count != null ? Math.min(count, n) : 1
+    def base = n.intdiv(k)
+    def extra = n % k
+    def batches = []
+    def start = 0
+    (0..<k).each { b ->
+        def len = base + (b < extra ? 1 : 0)
+        batches << new ArrayList(items.subList(start, start + len))
+        start += len
+    }
+    return batches
+}
+
+//
+// Batch runs [meta, ms_file, <further per-run files>...]: one group per distinct key (keyOf(meta)), runs
+// sorted by mzml_id, each group split by size or count on its own (see partitionIntoBatches). Returns
+// [batch_id, metas, ms_files, <further per-run file lists>...] in a deterministic order (groups ordered by
+// key, batches by position). The batch id is derived from its runs only (the run id, or the first run id
+// and the number of further runs), so that adding or removing runs does not rename unaffected batches.
+// Within a batch the spectrum files need distinct name stems: per-run outputs are named after them.
+//
+def searchBatches(List runs, Closure keyOf, Integer size, Integer count) {
+    def ids = runs.collect { r -> r[0].mzml_id }
+    def duplicated_ids = ids.findAll { id -> ids.count(id) > 1 }.unique()
+    if (duplicated_ids) {
+        error("Batching: duplicated run identifiers (mzml_id): ${duplicated_ids}")
+    }
+    def groups = runs.groupBy { r -> keyOf.call(r[0]) }
+    def keys = groups.keySet().sort { a, b -> a.toString() <=> b.toString() }
+    def out = []
+    keys.each { key ->
+        def members = groups[key].sort { a, b -> a[0].mzml_id <=> b[0].mzml_id }
+        partitionIntoBatches(members, size, count).each { batch ->
+            def stems = batch.collect { r -> fileStem(r[1]) }
+            def clashing = stems.findAll { s -> stems.count(s) > 1 }.unique()
+            if (clashing) {
+                error("Batching: runs with the same file name stem ${clashing} cannot be processed in one task; rename the files or use a batch size of 1.")
+            }
+            def first = batch[0][0].mzml_id
+            def batch_id = batch.size() == 1 ? first : "${first}_and_${batch.size() - 1}_more"
+            def columns = (1..<batch[0].size()).collect { c -> batch.collect { r -> r[c] } }
+            out << ([batch_id.toString(), batch.collect { r -> r[0] }] + columns)
+        }
+    }
+    return out
+}
+
+//
+// File name without its last extension, for a Path or a path/URI string (run files are strings with --root_folder);
+// the same as the baseName of the file once it is staged into a task.
+//
+def fileStem(f) {
+    def name = f.toString().tokenize('/')[-1]
+    def dot = name.lastIndexOf('.')
+    return dot > 0 ? name.take(dot) : name
+}
+
+//
+// Split per-run outputs of a batched task back into [meta, file] pairs: the output of run i is the file
+// named stems[i] + suffix. Fails unless every run has exactly its own output.
+//
+def unbatchByStem(List metas, List stems, List outputs, String suffix) {
+    def by_name = outputs.collectEntries { f -> [f.name, f] }
+    if (by_name.size() != outputs.size() || outputs.size() != metas.size()) {
+        error("Unbatching: expected ${metas.size()} distinct outputs, got ${outputs.collect { f -> f.name }}")
+    }
+    return [metas, stems].transpose().collect { meta, stem ->
+        def f = by_name[stem + suffix]
+        if (f == null) {
+            error("Unbatching: no output '${stem}${suffix}' for run ${meta.mzml_id} among ${by_name.keySet()}")
+        }
+        [meta, f]
+    }
 }
 
 //

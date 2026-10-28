@@ -18,7 +18,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 6. If multiple search engines were chosen, the results are combined using quantms-rescoring
 7. PSM rescoring using in-process Percolator (OpenMS PercolatorAdapter; skipped for ProSE which rescores internally) and single run PSM/Peptide-level FDR filtering
 8. If localization of modifications was requested, onsite is applied.
-9. (**DDA-LFQ**) Protein inference and label-free quantification based on spectral counting or MS1 feature detection, alignment and integration with OpenMS' ProteomicsLFQ (feature detection distributed per run via feature checkpoints). Performs an additional experiment-wide FDR filter on protein (and if requested peptide/PSM-level).
+9. (**DDA-LFQ**) Protein inference and label-free quantification based on spectral counting or MS1 feature detection, alignment and integration with OpenMS' ProteomicsLFQ (feature detection distributed per run, or per batch of runs, via per-run feature checkpoints). Performs an additional experiment-wide FDR filter on protein (and if requested peptide/PSM-level).
 10. (**DDA-ISO**) Extracts and normalizes isobaric labeling
 11. (**DDA-ISO**) Protein inference using the OpenMS ProteinInference tool. In addition, protein FDR filtering is performed in this step for Isobaric datasets (TMT, iTRAQ).
 12. (**DDA-ISO**) Protein Quantification
@@ -128,7 +128,7 @@ results/
 │   │   └── out/
 │   └── mzml_statistics/       # Statistics about mzML files
 ├── peptide_identification/    # Peptide identification results
-│   ├── prose/                 # ProSE search engine results (rescored, .idparquet)
+│   ├── prose/                 # ProSE results: <run>_prose.idparquet per run; prose_<batch>.log and prose_<batch>_summary.yaml per ProSE task
 │   ├── comet/                 # Comet search engine results
 │   └── sage/                  # SAGE search engine results
 │   └── msgf/                  # MSGF search engine results

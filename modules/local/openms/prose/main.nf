@@ -1,5 +1,5 @@
 process PROSE {
-    tag "$meta.mzml_id"
+    tag "${batch_id} (${ms_files.size()} run${ms_files.size() == 1 ? '' : 's'})"
     label 'process_medium'
     label 'openms'
 
@@ -7,17 +7,28 @@ process PROSE {
         'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0cdb19e52d3ff534390ffdedcb19c242fe30ae3b3dcd0e47c1ca1788030a8cac' :
         'ghcr.io/openms/openms-tools-thirdparty@sha256:c9b4b871f8c5edcc588ffa7759eb709eb827713e44c003066b6436bae5899637' }"
 
+    // One ProSE invocation searches an ordered batch of runs that share their search settings (see
+    // proseSearchSettingsKey): the fragment index is built once and reused for all runs, while
+    // rescoring and the PSM FDR stay per run. Each run gets its own idparquet, named after its input.
     input:
-    tuple val(meta), path(ms_file), path(database)
+    tuple val(batch_id), val(metas), path(ms_files, arity: '1..*'), path(database)
 
     output:
-    tuple val(meta), path("${ms_file.baseName}_prose.idparquet"), emit: id_files_prose
-    path "${ms_file.baseName}_prose_summary.yaml", emit: summary
+    tuple val(batch_id), val(metas), path("*_prose.idparquet", arity: '1..*'), emit: id_files_prose
+    path "prose_${batch_id}_summary.yaml", emit: summary
     path "versions.yml", emit: versions
     path "*.log", emit: log
 
     script:
     def args = task.ext.args ?: ''
+    if (metas.size() != ms_files.size()) {
+        error("PROSE ${batch_id}: ${metas.size()} run records for ${ms_files.size()} spectrum files")
+    }
+    def keys = metas.collect { m -> proseSearchSettingsKey(m) }.unique()
+    if (keys.size() != 1) {
+        error("PROSE ${batch_id}: runs with different search settings cannot share a ProSE task: ${keys}")
+    }
+    def meta = metas[0]
     // ProSE requires enzyme specificity for both termini; 'unspecific cleavage' maps to no specificity.
     def specificity = [fully: 'full', semi: 'semi', none: 'none'][params.num_enzyme_termini]
     if (meta.enzyme == 'unspecific cleavage') {
@@ -36,16 +47,20 @@ process PROSE {
     def precursor_tol = meta.precursormasstolerance
     def mods_fixed = meta.fixedmodifications.tokenize(',').collect { mod -> "'$mod'" }.join(' ')
     def mods_var = meta.variablemodifications.tokenize(',').collect { mod -> "'$mod'" }.join(' ')
-    // Summary line ProSE logs after adding PeptDeep predicted features (OpenMS/OpenMS#9975)
-    def peptdeep_marker = '\\[PeptDeepRescoring\\] Predicted features added: [1-9][0-9]* / [0-9]+ PSMs'
+    def n = ms_files.size()
+    def inputs = ms_files.collect { f -> f.name }
+    def outputs = ms_files.collect { f -> "${f.baseName}_prose.idparquet" }
+    def log_file = "prose_${batch_id}.log"
+    def summary_file = "prose_${batch_id}_summary.yaml"
 
     """
     # ProSE rescoring with its in-process Percolator is mandatory in quantms: downstream steps need Percolator PEPs.
+    # FDR:protein 0 keeps the evaluation per run: no pooled protein FDR across the runs of this batch.
     ProSE \\
-        -in ${ms_file} \\
+        -in ${inputs.join(' ')} \\
         -database "${database}" \\
-        -out ${ms_file.baseName}_prose.idparquet \\
-        -summary_out ${ms_file.baseName}_prose_summary.yaml \\
+        -out ${outputs.join(' ')} \\
+        -summary_out ${summary_file} \\
         -Search:rescore true \\
         -threads $task.cpus \\
         -Search:enzyme "${meta.enzyme}" \\
@@ -70,25 +85,51 @@ process PROSE {
         -Search:decoys auto \\
         -Search:decoy_prefix '${params.decoy_string}' \\
         -Search:FDR:PSM ${params.run_fdr_cutoff} \\
+        -Search:FDR:protein 0 \\
         -Search:peptdeep:enable ${params.prose_peptdeep ? 'true' : 'false'} \\
         -Search:peptdeep:instrument ${params.prose_peptdeep_instrument} \\
         -debug $params.db_debug \\
         $args \\
-        2>&1 | tee ${ms_file.baseName}_prose.log
+        2>&1 | tee ${log_file}
 
     # Fail loudly instead of silently continuing with unrescored or self-generated-decoy results.
-    if ! grep -q 'decoy_mode: "external"' ${ms_file.baseName}_prose_summary.yaml; then
-        echo "ERROR: ProSE did not use the target-decoy database provided by quantms (see decoy_mode in ${ms_file.baseName}_prose_summary.yaml)." >&2
-        exit 1
+    fail() { echo "ERROR: \$1 See ${log_file}." >&2; exit 1; }
+    grep -q 'decoy_mode: "external"' ${summary_file} \\
+        || fail "ProSE did not use the target-decoy database provided by quantms (see decoy_mode in ${summary_file})."
+    grep -q '^files_failed: 0\$' ${summary_file} \\
+        || fail "ProSE failed to search some of the runs of batch ${batch_id} (see ${summary_file})."
+    grep -Eq 'Percolator +: rescored ${n} / ${n} file' ${log_file} \\
+        || fail "ProSE did not rescore every run of batch ${batch_id} with Percolator (too few PSMs or decoys?)."
+    # A run that Percolator cannot rescore on its own would get a model trained on the other runs of the batch,
+    # which a run searched alone would not. That would make results depend on batching, so it is rejected.
+    if grep -Eq 'Skipping Percolator rescoring for|Percolator could not rescore (this input|any input) on its own' ${log_file}; then
+        fail "ProSE could not rescore every run of batch ${batch_id} on its own (model transferred from or pooled with other runs). Search these runs with more data, or check the input."
     fi
-    if ! grep -Eq 'Percolator +: rescored 1 / 1 file' ${ms_file.baseName}_prose.log; then
-        echo "ERROR: ProSE did not rescore ${ms_file} with Percolator (too few PSMs or decoys?). See ${ms_file.baseName}_prose.log." >&2
-        exit 1
-    fi
-    if [ "${params.prose_peptdeep}" = "true" ] && ! grep -Eq '${peptdeep_marker}' ${ms_file.baseName}_prose.log; then
-        echo "ERROR: ProSE did not add PeptDeep predicted features for ${ms_file} (OpenMS without ONNX support or missing models?). See ${ms_file.baseName}_prose.log; use --prose_peptdeep false to rescore without predicted features." >&2
-        exit 1
-    fi
+
+    # Per-run evidence: every output is Percolator-rescored, covers its own input and, with PeptDeep, carries
+    # predicted features. Checked on the written results rather than on log counts.
+    inputs=(${inputs.collect { "'${it}'" }.join(' ')})
+    outputs=(${outputs.collect { "'${it}'" }.join(' ')})
+    for i in \${!outputs[@]}; do
+        IDFileConverter -in "\${outputs[\$i]}" -out prose_check.idXML -threads 1 > prose_check.log 2>&1 \\
+            || { cat prose_check.log >&2; fail "cannot read \${outputs[\$i]}."; }
+        hits=\$(grep -c '<PeptideHit ' prose_check.idXML || true)
+        peps=\$(grep -c 'name="percolator_pep"' prose_check.idXML || true)
+        [ "\$hits" -gt 0 ] || fail "ProSE reported no PSMs for \${inputs[\$i]}."
+        grep -q 'search_engine="Percolator"' prose_check.idXML && [ "\$peps" -eq "\$hits" ] \\
+            || fail "\${outputs[\$i]} is not Percolator-rescored (\$peps of \$hits PSMs with a Percolator PEP)."
+        grep 'name="spectra_data"' prose_check.idXML | grep -qF "\${inputs[\$i]}" \\
+            || fail "\${outputs[\$i]} does not refer to its input \${inputs[\$i]}."
+        if [ "${params.prose_peptdeep}" = "true" ]; then
+            predicted=\$(grep -c 'name="ms2_cosine"' prose_check.idXML || true)
+            [ "\$predicted" -gt 0 ] \\
+                || fail "ProSE did not add PeptDeep predicted features for \${inputs[\$i]} (OpenMS without ONNX support or missing models?); use --prose_peptdeep false to rescore without predicted features."
+            echo "\${inputs[\$i]}: \$hits PSMs, Percolator-rescored, \$predicted with PeptDeep predicted features" | tee -a ${log_file}
+        else
+            echo "\${inputs[\$i]}: \$hits PSMs, Percolator-rescored" | tee -a ${log_file}
+        fi
+        rm -f prose_check.idXML prose_check.log
+    done
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -96,4 +137,20 @@ process PROSE {
     END_VERSIONS
     """
 
+}
+
+//
+// Search settings that ProSE takes from the run metadata (everything else is a pipeline parameter, the same for
+// all runs). Runs share a ProSE task only if these agree; all of them are passed to ProSE above.
+//
+def proseSearchSettingsKey(Map meta) {
+    return [
+        enzyme: meta.enzyme,
+        precursor_tolerance: meta.precursormasstolerance,
+        precursor_tolerance_unit: meta.precursormasstoleranceunit,
+        fragment_tolerance: meta.fragmentmasstolerance,
+        fragment_tolerance_unit: meta.fragmentmasstoleranceunit,
+        fixed_modifications: meta.fixedmodifications,
+        variable_modifications: meta.variablemodifications,
+    ].collectEntries { k, v -> [k, v == null ? null : v.toString()] }
 }

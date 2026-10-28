@@ -263,6 +263,20 @@
                     "enum": ["QE", "Lumos", "timsTOF", "SciexTOF", "ThermoTOF"],
                     "help_text": "Instrument class passed to the PeptDeep MS2 model (`--prose_peptdeep`). Instruments not in the list are best approximated by the closest class (e.g. Orbitrap Exploris/Astral: QE or ThermoTOF; timsTOF: timsTOF). The collision energy is calibrated automatically from the data."
                 },
+                "prose_batch_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Maximum number of runs searched by one ProSE task (default: all runs with the same search settings in one task).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "ProSE searches all runs of a task against one fragment index that it builds once per task. By default, all runs that share their search settings (enzyme, tolerances and units, fixed and variable modifications, from the SDRF) are searched in one task, so the index is built once per settings group. `--prose_batch_size 4` splits each group into tasks of at most 4 runs (sorted by run name). Batching does not change the results: every run is rescored and FDR-filtered on its own (protein FDR is left to ProteomicsLFQ), and a run that cannot be rescored on its own fails the task. Larger tasks hold more spectra in memory and are the unit of retry and `-resume`. Mutually exclusive with `--prose_batches`."
+                },
+                "prose_batches": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of ProSE tasks per group of runs with the same search settings (balanced; at most one run per task).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "Splits the runs of each search-settings group into this many tasks of (nearly) equal size, e.g. `--prose_batches 8`; groups with fewer runs get one task per run. Each task builds its own fragment index. Mutually exclusive with `--prose_batch_size`."
+                },
                 "sage_processes": {
                     "type": "integer",
                     "description": "Number of sage processes to be spawned.",
@@ -1025,10 +1039,24 @@
                 },
                 "lfq_distributed_featurefinding": {
                     "type": "boolean",
-                    "description": "Run ProteomicsLFQ feature detection as one task per run with feature checkpoints, then combine them in a single task",
+                    "description": "Run ProteomicsLFQ feature detection in separate tasks (one run each by default) with feature checkpoints, then combine them in a single task",
                     "default": true,
                     "fa_icon": "fas fa-project-diagram",
-                    "help_text": "With 'feature_intensity' quantification, ProteomicsLFQ feature detection is scattered into one `ProteomicsLFQ -detect_only -feat_dir` task per run. The resulting `.featureParquet` checkpoints are gathered by a final ProteomicsLFQ task that performs alignment, linking, inference and quantification. With `-resume`, changing only inference, FDR or protein quantification parameters re-runs only the final task. Set to false to run ProteomicsLFQ as a single task over all runs."
+                    "help_text": "With 'feature_intensity' quantification, ProteomicsLFQ feature detection is scattered into `ProteomicsLFQ -detect_only -feat_dir` tasks of one run each (see `--lfq_feature_batch_size`, `--lfq_feature_batches`). The resulting `.featureParquet` checkpoints are gathered by a final ProteomicsLFQ task that performs alignment, linking, inference and quantification. With `-resume`, changing only inference, FDR or protein quantification parameters re-runs only the final task. Set to false to run ProteomicsLFQ as a single task over all runs."
+                },
+                "lfq_feature_batch_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of runs per distributed ProteomicsLFQ feature detection task (default: 1).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "With `--lfq_distributed_featurefinding`, groups the runs (sorted by run name) into feature detection tasks of at most this many runs, e.g. `--lfq_feature_batch_size 4`. Each task writes one checkpoint per run; the combining task is unchanged, so the quantities do not depend on the batch size. Fewer, larger tasks reduce scheduling and startup overhead but use more time and memory per task, and a task is the unit of retry and `-resume`: changing a run re-detects its whole batch, and changing the batch composition (e.g. adding runs) re-runs the batches that changed. By default, detection of a run starts as soon as its identifications are ready; with batching, detection starts after all runs are identified. Mutually exclusive with `--lfq_feature_batches`."
+                },
+                "lfq_feature_batches": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of distributed ProteomicsLFQ feature detection tasks (balanced; at most one run per task).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "With `--lfq_distributed_featurefinding`, splits the runs into this many feature detection tasks of (nearly) equal size; with fewer runs, one task per run. Mutually exclusive with `--lfq_feature_batch_size`."
                 },
                 "lfq_seeding_algorithm": {
                     "type": "string",

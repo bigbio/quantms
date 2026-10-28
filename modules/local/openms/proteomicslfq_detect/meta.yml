@@ -1,5 +1,5 @@
 name: proteomicslfq_detect
-description: Runs ProteomicsLFQ feature detection for a single run and writes a reusable feature checkpoint (-detect_only).
+description: Runs ProteomicsLFQ feature detection for a batch of runs (one by default) and writes a reusable feature checkpoint per run (-detect_only).
 keywords:
   - label-free
   - OpenMS
@@ -14,16 +14,19 @@ tools:
       homepage: https://abibuilder.cs.uni-tuebingen.de/archive/openms/Documentation/release/latest/html/UTILS_ProteomicsLFQ.html
       documentation: https://abibuilder.cs.uni-tuebingen.de/archive/openms/Documentation/release/latest/html/UTILS_ProteomicsLFQ.html
 input:
-  - meta:
-      type: map
-      description: Groovy Map containing run information
-  - ms_file:
+  - batch_id:
+      type: string
+      description: Identifier of the batch of runs
+  - metas:
+      type: list
+      description: Run records (Groovy Maps) of the batch, in the order of ms_files and id_files
+  - ms_files:
       type: file
-      description: Input spectra (mzML, Thermo .raw or Bruker .d)
+      description: Input spectra of the batch (mzML, Thermo .raw or Bruker .d)
       pattern: "*.{mzML,raw,d}"
-  - id_file:
+  - id_files:
       type: file
-      description: Identifications of this run with posterior error probabilities as score type.
+      description: Identifications of the runs, in the order of ms_files, with posterior error probabilities as score type.
       pattern: "*.idparquet"
   - expdes:
       type: file
@@ -39,7 +42,7 @@ input:
 output:
   - checkpoint:
       type: directory
-      description: Feature checkpoint of this run
+      description: Feature checkpoints, one per run of the batch
       pattern: "*.featureParquet"
   - log:
       type: file

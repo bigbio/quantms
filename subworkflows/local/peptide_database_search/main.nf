@@ -3,7 +3,8 @@ include { MSGF_DB_INDEXING } from '../../../modules/local/utils/msgf_db_indexing
 include { MSGF  } from '../../../modules/local/openms/msgf/main'
 include { COMET } from '../../../modules/local/openms/comet/main'
 include { SAGE  } from '../../../modules/local/openms/sage/main'
-include { PROSE } from '../../../modules/local/openms/prose/main'
+include { PROSE; proseSearchSettingsKey } from '../../../modules/local/openms/prose/main'
+include { batchControl; searchBatches; unbatchByStem; fileStem } from '../../local/utils_nfcore_quantms_pipeline'
 include { PSM_CLEAN            } from '../../../modules/local/utils/psm_clean/main'
 include { MSRESCORE_FINE_TUNING} from '../../../modules/local/utils/msrescore_fine_tuning/main'
 include { MSRESCORE_FEATURES   } from '../../../modules/local/utils/msrescore_features/main'
@@ -21,9 +22,19 @@ workflow PEPTIDE_DATABASE_SEARCH {
 
     // ProSE rescores its PSMs with Percolator internally; its results bypass all external rescoring steps.
     if (params.search_engines.tokenize(',').contains("prose")) {
-        PROSE(ch_mzmls_search.combine(ch_searchengine_in_db))
+        // Batches of runs with identical search settings (by default one batch per settings group), so that
+        // each ProSE task builds its fragment index once for all of its runs (--prose_batch_size/--prose_batches).
+        def prose_batching = batchControl(params, 'prose_batch_size', 'prose_batches')
+        ch_prose_batches = ch_mzmls_search
+            .collect(flat: false)
+            .flatMap { runs -> searchBatches(runs, { meta -> proseSearchSettingsKey(meta) }, prose_batching.size, prose_batching.count) }
+
+        PROSE(ch_prose_batches.combine(ch_searchengine_in_db))
         ch_versions = ch_versions.mix(PROSE.out.versions)
+        // Back to one [meta, idparquet] per run: run i of a batch has the output named after its spectrum file.
         ch_id_rescored = PROSE.out.id_files_prose
+            .join(ch_prose_batches.map { batch_id, _metas, ms_files -> [batch_id, ms_files.collect { f -> fileStem(f) }] })
+            .flatMap { _batch_id, metas, outputs, stems -> unbatchByStem(metas, stems, outputs instanceof List ? outputs : [outputs], '_prose.idparquet') }
     }
 
     if (params.search_engines.contains("msgf")) {

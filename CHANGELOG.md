@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#739](https://github.com/bigbio/quantms/issues/739) **Distributed LFQ feature finding**: ProteomicsLFQ feature detection runs per run (`-detect_only -feat_dir`) and a final ProteomicsLFQ task combines the `.featureParquet` checkpoints (new `--lfq_distributed_featurefinding`, default `true`).
 - **ProSE PeptDeep rescoring**: ProSE adds PeptDeep (ONNX) predicted MS2 and RT features before its internal Percolator rescoring (new `--prose_peptdeep`, default `true`, and `--prose_peptdeep_instrument`). The pipeline fails if the predicted features were not computed (OpenMS without ONNX Runtime or models); `--prose_peptdeep false` opts out explicitly.
 - New `test_lfq_prose` CI profile (Thermo RAW + ProSE + distributed LFQ).
+- **ProSE batching**: ProSE searches all runs with the same search settings (enzyme, tolerances, modifications) in one task, building its fragment index once per settings group. `--prose_batch_size` (runs per task) or `--prose_batches` (tasks per settings group) split the groups. Rescoring and PSM FDR stay per run (ProSE protein FDR is disabled, outputs are not merged); a run that Percolator cannot rescore on its own fails the task, and every run's output is checked for Percolator rescoring and PeptDeep predicted features. ProSE logs and summaries are written per task (`prose_<batch>.log`, `prose_<batch>_summary.yaml`).
+- **Batched LFQ feature detection**: `--lfq_feature_batch_size` or `--lfq_feature_batches` group distributed ProteomicsLFQ feature detection into fewer tasks (default: one run per task); each task still writes one checkpoint per run.
 
 ### `Changed`
 

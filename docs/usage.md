@@ -100,6 +100,26 @@ with other search engines, `--ms2features_enable` or `--psm_clean`. ProSE applie
 use `1.0` to keep all PSMs), supports only `--fdr_level psm_level_fdrs`, and recognises existing decoys with the `--decoy_string`
 marker as prefix or suffix.
 
+### ProSE batching
+
+ProSE searches all runs of a task against one fragment index, which it builds once per task. By default, quantms puts all runs
+with the same search settings (enzyme, precursor and fragment tolerances and their units, fixed and variable modifications, as
+given per run in the SDRF; all other search parameters are pipeline-wide) into one ProSE task, so the index is built once per
+settings group. Runs with different settings are always searched in separate tasks. Within a group, runs are sorted by name and can
+be split with either (not both):
+
+- `--prose_batch_size 4`: at most 4 runs per task;
+- `--prose_batches 8`: 8 tasks of (nearly) equal size per settings group (one run per task for groups with fewer runs).
+
+Batching does not change the statistics: ProSE rescores and FDR-filters every run on its own, quantms disables ProSE's protein
+FDR (protein inference and FDR are done experiment-wide by ProteomicsLFQ) and does not merge the outputs. The task fails if
+Percolator could not rescore a run on its own (ProSE would then transfer a model from, or pool with, the other runs of the task),
+and it checks that every run's `.idparquet` is Percolator-rescored and, with `--prose_peptdeep`, has PeptDeep predicted features.
+Larger tasks need fewer index builds but hold the spectra of all their runs in memory and need more time per task; a task is
+also the unit of retry and of `-resume`, so adding, removing or changing a run re-searches its whole task. For many or large runs,
+set `--prose_batch_size` (or `--prose_batches`) so that a task fits the memory and time limits of `process_medium` (or your
+`withName: '.*:PROSE'` resources).
+
 Comet, Sage and MS-GF+ remain available (`--search_engines comet`, `sage`, `msgf` or comma-separated combinations). Their PSMs are
 rescored with OpenMS PercolatorAdapter in-process (no external percolator binary). Peptide- or protein-level Percolator FDRs
 (`--fdr_level` other than `psm_level_fdrs`) are not supported in-process and still use the external percolator binary.
@@ -107,11 +127,18 @@ rescored with OpenMS PercolatorAdapter in-process (no external percolator binary
 ## Distributed feature finding (DDA-LFQ)
 
 With `--quantification_method feature_intensity` (default), ProteomicsLFQ feature detection runs as one task per run
-(`ProteomicsLFQ -detect_only -feat_dir`) producing a `.featureParquet` feature checkpoint each. A final ProteomicsLFQ task combines
+(`ProteomicsLFQ -detect_only -feat_dir`) producing a `.featureParquet` feature checkpoint per run. A final ProteomicsLFQ task combines
 the checkpoints (`-feat_dir`) and performs alignment, linking, protein inference, FDR filtering and quantification. This spreads the
 memory- and time-intensive feature detection across nodes and, together with `-resume`, means that changing only inference, FDR or
 protein quantification parameters re-runs only the final task. Set `--lfq_distributed_featurefinding false` to run ProteomicsLFQ as
 a single task over all runs.
+
+To reduce the number of tasks (scheduling and container startup overhead), detection can be batched with either (not both)
+`--lfq_feature_batch_size 4` (at most 4 runs per task, runs sorted by name) or `--lfq_feature_batches N` (N tasks of nearly equal
+size). Each batch still writes one checkpoint per run and the final task is unchanged, so the quantities do not depend on the
+batching. A batch is the unit of retry and of `-resume`: changing a run's input re-detects its whole batch, and changing the batch
+composition (e.g. adding runs) re-runs the batches that changed. Without batching, detection of a run starts as soon as its
+identifications are ready; with batching, detection starts once all runs are identified.
 
 ## Migration Guide
 

@@ -15,6 +15,7 @@ include { QPX_OPENMSCONSENSUS } from '../modules/bigbio/qpx/openmsconsensus/main
 // SUBWORKFLOWS: Consisting of a mix of local and nf-core/modules
 //
 include { ID } from '../subworkflows/local/id/main'
+include { batchControl; searchBatches } from '../subworkflows/local/utils_nfcore_quantms_pipeline'
 
 /*
 ========================================================================================
@@ -50,11 +51,20 @@ workflow LFQ {
     ch_plfq_runs = ch_file_preparation_results.join(ID.out.id_results)
 
     if (params.lfq_distributed_featurefinding && params.quantification_method == 'feature_intensity') {
-        // Scatter: one feature detection task per MS run, each writing a ProteomicsLFQ feature
-        // checkpoint. Nextflow caches these tasks individually, so -resume only re-detects runs whose
-        // inputs or detection settings changed; FDR, inference and quantification settings only
-        // re-run the combining task.
-        PROTEOMICSLFQ_DETECT(ch_plfq_runs, ch_plfq_expdesign, ch_plfq_database, feature_args)
+        // Scatter: feature detection tasks of one MS run each (or of --lfq_feature_batch_size runs, or
+        // --lfq_feature_batches balanced batches), each writing one ProteomicsLFQ feature checkpoint per run.
+        // Nextflow caches these tasks individually, so -resume only re-detects batches whose runs, inputs or
+        // detection settings changed; FDR, inference and quantification settings only re-run the combining task.
+        def lfq_batching = batchControl(params, 'lfq_feature_batch_size', 'lfq_feature_batches')
+        if (lfq_batching.size == null && lfq_batching.count == null) {
+            // Default: one run per task, started as soon as the run's identifications are ready.
+            ch_plfq_batches = ch_plfq_runs.map { meta, ms_file, id_file -> [meta.mzml_id, [meta], [ms_file], [id_file]] }
+        } else {
+            ch_plfq_batches = ch_plfq_runs
+                .collect(flat: false)
+                .flatMap { runs -> searchBatches(runs, { _meta -> 'all' }, lfq_batching.size, lfq_batching.count) }
+        }
+        PROTEOMICSLFQ_DETECT(ch_plfq_batches, ch_plfq_expdesign, ch_plfq_database, feature_args)
         ch_software_versions = ch_software_versions.mix(PROTEOMICSLFQ_DETECT.out.versions.first())
 
         // Gather: align, link, infer and quantify all runs from their checkpoints.
@@ -62,7 +72,7 @@ workflow LFQ {
                     [],
                     ch_plfq_expdesign,
                     ch_plfq_database,
-                    PROTEOMICSLFQ_DETECT.out.checkpoint.map { it -> it[1] }.collect(sort: { a, b -> a.name <=> b.name }),
+                    PROTEOMICSLFQ_DETECT.out.checkpoint.flatMap { _batch_id, checkpoints -> checkpoints }.collect(sort: { a, b -> a.name <=> b.name }),
                     feature_args
                 )
     } else {
