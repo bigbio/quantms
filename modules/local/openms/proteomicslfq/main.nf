@@ -4,8 +4,8 @@ process PROTEOMICSLFQ {
     label 'openms'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0656811915ff6e590f9965a745f66780f7ed5ef7e16fbafcd3cc19e6ecb87637' :
-        'ghcr.io/openms/openms-tools-thirdparty@sha256:bd797ca3efc1a4ca9000b2aa2ca0a3c6b748da0fa70d50a1ba2604728179c0f5' }"
+        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0cdb19e52d3ff534390ffdedcb19c242fe30ae3b3dcd0e47c1ca1788030a8cac' :
+        'ghcr.io/openms/openms-tools-thirdparty@sha256:c9b4b871f8c5edcc588ffa7759eb709eb827713e44c003066b6436bae5899637' }"
 
     input:
     path(mzmls)
@@ -32,16 +32,12 @@ process PROTEOMICSLFQ {
     def args = task.ext.args ?: ''
     def db_name = fasta.toString().tokenize("/")[-1]
     def msstats_present = params.quantification_method == "feature_intensity" ? "-out_msstats ${expdes.baseName}_msstats_in.csv" : ""
-    // The in-process Thermo RAW reader of the pinned OpenMS image cannot open .raw files through
-    // symlinks (as staged by Nextflow), so vendor files are passed by their resolved path.
-    // The file name stays the same, so run names still match the experimental design.
-    def vendorPath = { f -> f.name ==~ /(?i).*\.(raw|d)/ ? "\$(readlink -f ${f})" : "${f}" }
     def mzml_sorted = mzmls.collect().sort{ a, b -> a.name <=> b.name}
     def id_sorted = id_files.collect().sort{ a, b -> a.name <=> b.name}
     // Combining mode: features were detected per run by PROTEOMICSLFQ_DETECT and are read back from
     // the staged checkpoints. ProteomicsLFQ then takes neither spectra nor identifications.
     def combine = checkpoints instanceof List ? !checkpoints.isEmpty() : checkpoints != null
-    def run_inputs = combine ? "-feat_dir feature_checkpoints" : "-in ${mzml_sorted.collect { f -> vendorPath.call(f) }.join(' ')} -ids ${id_sorted.join(' ')}"
+    def run_inputs = combine ? "-feat_dir feature_checkpoints" : "-in ${mzml_sorted.join(' ')} -ids ${id_sorted.join(' ')}"
     // Checkpoints record the FASTA by size and modification time; use the same fixed-time local
     // copy as PROTEOMICSLFQ_DETECT (see there).
     """

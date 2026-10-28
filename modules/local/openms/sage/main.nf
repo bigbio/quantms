@@ -4,8 +4,8 @@ process SAGE {
     label 'openms'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0656811915ff6e590f9965a745f66780f7ed5ef7e16fbafcd3cc19e6ecb87637' :
-        'ghcr.io/openms/openms-tools-thirdparty@sha256:bd797ca3efc1a4ca9000b2aa2ca0a3c6b748da0fa70d50a1ba2604728179c0f5' }"
+        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0cdb19e52d3ff534390ffdedcb19c242fe30ae3b3dcd0e47c1ca1788030a8cac' :
+        'ghcr.io/openms/openms-tools-thirdparty@sha256:c9b4b871f8c5edcc588ffa7759eb709eb827713e44c003066b6436bae5899637' }"
 
     input:
     tuple val(key), val(batch), val(metas), path(mzml_files), path(database)
@@ -25,14 +25,10 @@ process SAGE {
 
     il_equiv = params.IL_equivalent ? "-PeptideIndexing:IL_equivalent" : ""
 
-    // The in-process Thermo RAW reader of the pinned OpenMS image cannot open .raw files through
-    // symlinks (as staged by Nextflow), so vendor files are passed by their resolved path.
-    // The file name stays the same, so run names still match the experimental design.
-    def vendorPath = { f -> f.name ==~ /(?i).*\.(raw|d)/ ? "\$(readlink -f ${f})" : "${f}" }
     """
     export SAGE_LOG=trace
     SageAdapter \\
-        -in ${(mzml_files instanceof List ? mzml_files : [mzml_files]).collect { f -> vendorPath.call(f) }.join(' ')} \\
+        -in ${mzml_files} \\
         -out ${outname}_sage.idparquet \\
         -threads $task.cpus \\
         -database "${database}" \\

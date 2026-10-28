@@ -90,8 +90,8 @@ nextflow pull bigbio/quantms
 
 The default search engine is [ProSE](https://openms.de), the OpenMS search engine (`--search_engines prose`). ProSE generates
 its own decoys when the database has none, rescores its PSMs with its in-process Percolator (`-Search:rescore true`, no external percolator
-binary), so no separate PSM rescoring step is run for it. Its idXML output is converted to `.idparquet` inside the ProSE task
-(until ProSE's own `.idparquet` output, OpenMS/OpenMS#10450, is in the pinned OpenMS image). The pipeline fails if ProSE did not report an internal rescoring (e.g. too few PSMs or no decoys).
+binary), so no separate PSM rescoring step is run for it. ProSE writes its identifications directly as `.idparquet` (`-out`, OpenMS/OpenMS#10450).
+The pipeline fails if ProSE did not report an internal rescoring (e.g. too few PSMs or no decoys).
 Before rescoring, ProSE adds PeptDeep (AlphaPeptDeep ONNX models, run with ONNX Runtime) predicted fragment intensity and retention
 time features to every PSM (`--prose_peptdeep`, default `true`; instrument class `--prose_peptdeep_instrument`, collision energy is
 calibrated from the data). The pipeline fails if the OpenMS image lacks ONNX support or the models, or if no predicted features were

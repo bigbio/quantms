@@ -80,6 +80,13 @@ def validateInputParameters() {
     if (params.containsKey('ms2features_range')) {
         error("The parameter `--ms2features_range` has been removed. Per-file Percolator (previously `independent_run`) is now the only supported topology; drop this parameter from your config.")
     }
+    // OpenMS ConsensusID was removed from OpenMS (OpenMS/OpenMS#10619) and from quantms; results of
+    // several search engines are combined by quantms-rescoring in the PSM rescoring step instead.
+    def retired_consensusid = ['consensusid_algorithm', 'min_consensus_support', 'consensusid_considered_top_hits', 'consensusid_debug']
+        .findAll { p -> params.containsKey(p) }
+    if (retired_consensusid) {
+        error("The parameter(s) ${retired_consensusid.collect { p -> "`--${p}`" }.join(', ')} have been removed together with ConsensusID (removed from OpenMS). Results of several search engines are combined by quantms-rescoring in the PSM rescoring step and cannot be tuned with ConsensusID settings; drop these parameters from your config.")
+    }
 }
 
 //

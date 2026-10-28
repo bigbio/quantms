@@ -4,8 +4,8 @@ process PROTEOMICSLFQ_DETECT {
     label 'openms'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0656811915ff6e590f9965a745f66780f7ed5ef7e16fbafcd3cc19e6ecb87637' :
-        'ghcr.io/openms/openms-tools-thirdparty@sha256:bd797ca3efc1a4ca9000b2aa2ca0a3c6b748da0fa70d50a1ba2604728179c0f5' }"
+        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:0cdb19e52d3ff534390ffdedcb19c242fe30ae3b3dcd0e47c1ca1788030a8cac' :
+        'ghcr.io/openms/openms-tools-thirdparty@sha256:c9b4b871f8c5edcc588ffa7759eb709eb827713e44c003066b6436bae5899637' }"
 
     input:
     tuple val(meta), path(ms_file), path(id_file)
@@ -21,10 +21,6 @@ process PROTEOMICSLFQ_DETECT {
     script:
     def args = task.ext.args ?: ''
     def db_name = fasta.toString().tokenize("/")[-1]
-    // The in-process Thermo RAW reader of the pinned OpenMS image cannot open .raw files through
-    // symlinks (as staged by Nextflow), so vendor files are passed by their resolved path.
-    // The file name stays the same, so run names still match the experimental design.
-    def vendorPath = { f -> f.name ==~ /(?i).*\.(raw|d)/ ? "\$(readlink -f ${f})" : "${f}" }
     // Checkpoints record the FASTA by size and modification time. A local copy with a fixed
     // modification time gives every detect task and the combining task the same stamp, wherever
     // the database was staged (Nextflow task hashing already tracks changes of the FASTA content).
@@ -34,7 +30,7 @@ process PROTEOMICSLFQ_DETECT {
 
     ProteomicsLFQ \\
         -threads ${task.cpus} \\
-        -in ${vendorPath.call(ms_file)} \\
+        -in ${ms_file} \\
         -ids ${id_file} \\
         -design ${expdes} \\
         -fasta ${db_name} \\
