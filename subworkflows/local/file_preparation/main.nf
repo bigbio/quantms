@@ -78,7 +78,7 @@ workflow FILE_PREPARATION {
         ch_results = ch_results.mix(ch_branched_input.mzML)
     }
 
-    // Thermo .raw files are read directly by the OpenMS tools (ProSE, Comet, Sage, ProteomicsLFQ)
+    // Thermo .raw files are read directly by the OpenMS tools (ProSE, Comet, ProteomicsLFQ)
     // through the Thermo RawFileReader bridge in the OpenMS image. Conversion to mzML is opt-in.
     if (params.convert_raw) {
         THERMORAWFILEPARSER( ch_branched_input.raw )
@@ -151,18 +151,14 @@ workflow FILE_PREPARATION {
 //
 def checkVendorFileSupport(meta, file) {
     def reasons = []
-    def engines = params.search_engines.tokenize(',')*.trim()
-    if (engines.contains('msgf')) {
-        reasons << 'MS-GF+ (--search_engines msgf) only reads mzML'
-    }
     if (params.openms_peakpicking) {
         reasons << 'PeakPickerHiRes (--openms_peakpicking) only reads mzML'
     }
     if (params.ms2features_enable) {
         reasons << 'MS2 feature generation (--ms2features_enable) only reads mzML'
     }
-    if (params.psm_clean || (engines.size() > 1 && !params.skip_rescoring)) {
-        reasons << 'PSM cleaning/merging of multiple search engines (quantms-rescoring) only reads mzML'
+    if (params.psm_clean) {
+        reasons << 'PSM cleaning (--psm_clean, quantms-rescoring) only reads mzML'
     }
     if (params.enable_mod_localization) {
         reasons << 'modification localization (--enable_mod_localization, onsite) only reads mzML'

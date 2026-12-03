@@ -52,16 +52,7 @@ process COMET {
         range.add(isoRangeComet[1])
         isoSlashComet = range.join("/")
     }
-    // When combined with MS-GF+, both engines need the same cutting rules for their PSMs to be merged
-    // per spectrum, so the loosest (MS-GF+) rules are used.
     enzyme = meta.enzyme
-    if (params.search_engines.contains("msgf")){
-        if (meta.enzyme == "Trypsin") enzyme = "Trypsin/P"
-        else if (meta.enzyme == "Arg-C") enzyme = "Arg-C/P"
-        else if (meta.enzyme == "Asp-N") enzyme = "Arg-N/B"
-        else if (meta.enzyme == "Chymotrypsin") enzyme = "Chymotrypsin/P"
-        else if (meta.enzyme == "Lys-C") enzyme = "Lys-C/P"
-    }
 
     num_enzyme_termini = ""
     if (meta.enzyme == "unspecific cleavage")

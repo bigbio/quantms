@@ -37,7 +37,7 @@ On release, automated continuous integration tests run the pipeline on a full-si
 ### DDA-LFQ (data-dependent label-free quantification)
 
 1. Direct reading of Thermo RAW and Bruker .d files with OpenMS (optional conversion to mzML with [`thermorawfileparser`](https://github.com/compomics/ThermoRawFileParser))
-2. Peptide identification using [`ProSE`](https://openms.de) (default, with internal Percolator rescoring) or [`comet`](https://uwpr.github.io/Comet/), [`sage`](https://github.com/lazear/sage) and/or [`msgf+`](https://github.com/MSGFPlus/msgfplus)
+2. Peptide identification using [`ProSE`](https://openms.de) (default, with internal Percolator rescoring) or [`comet`](https://uwpr.github.io/Comet/)
 3. (Optional) Add extra PSM features using [`quantms-rescoring`](https://github.com/bigbio/quantms-rescoring)
 4. Re-scoring peptide identifications with in-process [`percolator`](https://github.com/percolator/percolator) via OpenMS PercolatorAdapter (not needed for ProSE)
 5. Peptide identification FDR [`openms fdr tool`](https://github.com/bigbio/quantms/blob/HEAD/modules/local/openms/false_discovery_rate/main.nf)
@@ -50,7 +50,7 @@ On release, automated continuous integration tests run the pipeline on a full-si
 ### DDA-ISO (data-dependent quantification via isobaric labelling)
 
 1. RAW file conversion to mzML ([`thermorawfileparser`](https://github.com/compomics/ThermoRawFileParser), `--convert_raw`; isobaric quantification currently requires mzML)
-2. Peptide identification using [`ProSE`](https://openms.de) (default, with internal Percolator rescoring) or [`comet`](https://uwpr.github.io/Comet/), [`sage`](https://github.com/lazear/sage) and/or [`msgf+`](https://github.com/MSGFPlus/msgfplus)
+2. Peptide identification using [`ProSE`](https://openms.de) (default, with internal Percolator rescoring) or [`comet`](https://uwpr.github.io/Comet/)
 3. (Optional) Add extra PSM features using [`quantms-rescoring`](https://github.com/bigbio/quantms-rescoring)
 4. Re-scoring peptide identifications with in-process [`percolator`](https://github.com/percolator/percolator) via OpenMS PercolatorAdapter (not needed for ProSE)
 5. Peptide identification FDR [`openms fdr tool`](https://github.com/bigbio/quantms/blob/HEAD/modules/local/openms/false_discovery_rate/main.nf)

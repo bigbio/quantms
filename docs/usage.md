@@ -31,12 +31,12 @@ Compressed variants are supported for `.raw`, `.mzML`, and `.d` formats:
 - `.tar.gz` or `.tgz` (tar gzip compressed)
 - `.zip` (zip compressed)
 
-Thermo `.raw` files and Bruker `.d` directories are read natively by the OpenMS tools of the pipeline container (ProSE, Comet, Sage
+Thermo `.raw` files and Bruker `.d` directories are read natively by the OpenMS tools of the pipeline container (ProSE, Comet
 and ProteomicsLFQ) without an mzML conversion step. Thermo support uses the vendor RawFileReader libraries bundled in the OpenMS
 image, Bruker timsTOF (TDF) support uses OpenTIMS with OpenMS' open-source m/z (temperature-corrected `MzCalibration` table) and ion
 mobility (1/K0) calibration, so no proprietary Bruker SDK is needed (amd64 and arm64). OpenMS warns if a `.d` file has no usable
 calibration table and a linear m/z approximation is used instead. Only TDF-based `.d`
-directories (`analysis.tdf`/`analysis.tdf_bin`) are supported (natively and by `--convert_dotd`); TSF and BAF `.d` data are not. Steps that still require mzML (MS-GF+, multi-engine PSM cleaning,
+directories (`analysis.tdf`/`analysis.tdf_bin`) are supported (natively and by `--convert_dotd`); TSF and BAF `.d` data are not. Steps that still require mzML (PSM cleaning,
 OpenMS peak picking, MS²/DeepLC feature generation, PTM localization with onsite and isobaric (TMT/iTRAQ) quantification) stop
 with an explicit error when given an unconverted vendor file; set `--convert_raw` (and/or `--convert_dotd`) for those analyses.
 
@@ -120,7 +120,7 @@ also the unit of retry and of `-resume`, so adding, removing or changing a run r
 set `--prose_batch_size` (or `--prose_batches`) so that a task fits the memory and time limits of `process_medium` (or your
 `withName: '.*:PROSE'` resources).
 
-Comet, Sage and MS-GF+ remain available (`--search_engines comet`, `sage`, `msgf` or comma-separated combinations). Their PSMs are
+Comet remains available (`--search_engines comet`); ProSE and Comet cannot be combined. MS-GF+ and Sage have been removed. Comet PSMs are
 rescored with OpenMS PercolatorAdapter in-process (no external percolator binary). Peptide- or protein-level Percolator FDRs
 (`--fdr_level` other than `psm_level_fdrs`) are not supported in-process and still use the external percolator binary.
 

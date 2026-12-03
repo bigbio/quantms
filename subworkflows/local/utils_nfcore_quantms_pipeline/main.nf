@@ -80,12 +80,17 @@ def validateInputParameters() {
     if (params.containsKey('ms2features_range')) {
         error("The parameter `--ms2features_range` has been removed. Per-file Percolator (previously `independent_run`) is now the only supported topology; drop this parameter from your config.")
     }
-    // OpenMS ConsensusID was removed from OpenMS (OpenMS/OpenMS#10619) and from quantms; results of
-    // several search engines are combined by quantms-rescoring in the PSM rescoring step instead.
+    // OpenMS ConsensusID was removed from OpenMS (OpenMS/OpenMS#10619) and from quantms. quantms no longer
+    // combines search engines: it runs either ProSE or Comet.
     def retired_consensusid = ['consensusid_algorithm', 'min_consensus_support', 'consensusid_considered_top_hits', 'consensusid_debug']
         .findAll { p -> params.containsKey(p) }
     if (retired_consensusid) {
-        error("The parameter(s) ${retired_consensusid.collect { p -> "`--${p}`" }.join(', ')} have been removed together with ConsensusID (removed from OpenMS). Results of several search engines are combined by quantms-rescoring in the PSM rescoring step and cannot be tuned with ConsensusID settings; drop these parameters from your config.")
+        error("The parameter(s) ${retired_consensusid.collect { p -> "`--${p}`" }.join(', ')} have been removed together with ConsensusID (removed from OpenMS). quantms runs a single search engine (ProSE or Comet) and no longer combines search engines; drop these parameters from your config.")
+    }
+    // MS-GF+ and Sage were removed from quantms; these parameters only configured them.
+    def retired_engine_params = ['sage_processes', 'protocol'].findAll { p -> params.containsKey(p) }
+    if (retired_engine_params) {
+        error("The parameter(s) ${retired_engine_params.collect { p -> "`--${p}`" }.join(', ')} have been removed together with the MS-GF+ and Sage search engines; drop these parameters from your config.")
     }
 
     // Batching controls: fail before any task runs
@@ -265,7 +270,6 @@ def toolCitationText() {
             "DIA-NN (Demichev et al. 2020),",
             "MSstats (Choi et al. 2014),",
             "Comet (Eng et al. 2013),",
-            "MS-GF+ (Kim & Pevzner 2014),",
             "ThermoRawFileParser (Hulstaert et al. 2020),",
             "Percolator (Käll et al. 2007),",
             "Luciphor (Fermin et al. 2017),",
@@ -282,7 +286,6 @@ def toolBibliographyText() {
             "<li>Demichev V, Messner CB, Vernardis SI, Lilley KS, Ralser M. (2020). DIA-NN: neural networks and interference correction enable deep proteome coverage in high throughput. Nature Methods, 17(1), 41-44. doi: 10.1038/s41592-019-0638-x</li>",
             "<li>Choi M, Chang CY, Clough T, Broudy D, Killeen T, MacLean B, Vitek O. (2014). MSstats: an R package for statistical analysis of quantitative mass spectrometry-based proteomic experiments. Bioinformatics, 30(17), 2524–2526. doi: 10.1093/bioinformatics/btu305</li>",
             "<li>Eng JK, Jahan TA, Hoopmann MR. (2013). Comet: an open-source MS/MS sequence database search tool. Proteomics, 13(1), 22–24. doi: 10.1002/pmic.201200439</li>",
-            "<li>Kim S, Pevzner PA. (2014). MS-GF+ makes progress towards a universal database search tool for proteomics. Nature Communications, 5, 5277. doi: 10.1038/ncomms6277</li>",
             "<li>Hulstaert N, Shofstahl J, Sachsenberg T, Walzer M, Barsnes H, Martens L, Perez-Riverol Y. (2020). ThermoRawFileParser: Modular, Scalable, and Cross-Platform RAW File Conversion. Journal of Proteome Research, 19(1), 537-542. doi: 10.1021/acs.jproteome.9b00328</li>",
             "<li>Käll L, Canterbury JD, Weston J, Noble WS, MacCoss MJ. (2007). Semi-supervised learning for peptide identification from shotgun proteomics datasets. Nature Methods, 4(11), 923-925. doi: 10.1038/nmeth1113</li>",
             "<li>Fermin D, Walmsley SJ, Gingras AC, Choi H, Nesvizhskii AI. (2017). LuciPHOr2: site prediction of generic post-translational modifications from tandem mass spectrometry data. Bioinformatics, 33(19), 2926-2933. doi: 10.1093/bioinformatics/btx401</li>",

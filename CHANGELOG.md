@@ -22,13 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ProteomicsLFQ and IsobaricWorkflow no longer write the unused mzTab file.
 - ProSE honours `--run_fdr_cutoff` (applied after its internal rescoring; values <= 0 are rejected) and `--decoy_string` (custom decoy prefix or suffix), and rejects `--fdr_level` other than `psm_level_fdrs` at startup.
 - Distributed LFQ feature detection uses the same `--protein_quant` mode as the combining step, so `strictly_unique_peptides` keeps protein references and `-resume` re-runs detection when the mode changes ([OpenMS#10481](https://github.com/OpenMS/OpenMS/issues/10481)).
-- Test profiles that use MS-GF+, multi-engine merging, localization or isobaric quantification set `convert_raw = true`.
+- Test profiles that use localization, isobaric quantification or MS2 feature rescoring set `convert_raw = true`.
+- Test profiles that searched with MS-GF+ and/or Sage (`test_lfq`, `test_localize`, `test_tmt`, `test_tmt_corr`, `test_dda_id_*`, `test_full_lfq`, `test_full_tmt`) now search with Comet only. `test_full_lfq` reads the RAW files directly.
 
 - [#729](https://github.com/bigbio/quantms/pull/729) **Migrate to the shared `bigbio/pmultiqc` nf-module**: the local `pmultiqc` module is replaced by the community-maintained nf-module and `pmultiqc` is bumped to `0.0.47`. MultiQC flags previously hard-coded inside the module are now passed via `ext.args` in `conf/modules/shared.config`, and the quantms logo is staged alongside the report inputs.
 
 ### `Removed`
 
-- **ConsensusID combination settings**: OpenMS removed ConsensusID (OpenMS/OpenMS#10619). quantms no longer runs ConsensusID (the module and its `--consensusid_algorithm`, `--min_consensus_support`, `--consensusid_considered_top_hits` and `--consensusid_debug` parameters were already dropped from the schema). These retired parameters now stop the pipeline with an explicit error instead of an unrecognised-parameter warning. Multi-engine runs (Comet, Sage, MS-GF+) remain supported: their PSMs are combined per spectrum file by quantms-rescoring in the PSM rescoring step.
+- **BREAKING — MS-GF+ and Sage search engines**: quantms supports ProSE (default) and Comet only. The `MSGF`, `SAGE` and `MSGF_DB_INDEXING` modules, the `test_lfq_sage` profile and the engine-specific parameters `--sage_processes` and `--protocol` were removed; both parameters, and `--search_engines msgf`/`sage`, now stop the pipeline at startup. Because ProSE cannot be combined with other engines, quantms no longer combines search engines, and the multi-engine merging paths of the PSM rescoring step were removed. Comet no longer switches to MS-GF+ cleavage rules (`Trypsin/P` etc.), which it did when combined with MS-GF+.
+- **ConsensusID combination settings**: OpenMS removed ConsensusID (OpenMS/OpenMS#10619). quantms no longer runs ConsensusID (the module and its `--consensusid_algorithm`, `--min_consensus_support`, `--consensusid_considered_top_hits` and `--consensusid_debug` parameters were already dropped from the schema). These retired parameters now stop the pipeline with an explicit error instead of an unrecognised-parameter warning. Search engines are no longer combined (see the removal of MS-GF+ and Sage below).
 
 ### `Fixed`
 
