@@ -43,8 +43,6 @@
 	.st35{letter-spacing:33.3;}
 	.st36{font-size:10.0751px;}
 </style>
-<path id="path168" pointer-events="stroke" class="st0" d="M452.6,147.5l246.6,21.2"/>
-<path id="path166" pointer-events="stroke" class="st1" d="M654.5,157.5c-14.2,0.1-60-27.7-197.6-27.7"/>
 <g id="g107">
 	<path id="path16_1_" pointer-events="stroke" class="st1" d="M702,154.3h170"/>
 	<path id="path17_2_" pointer-events="stroke" class="st0" d="M702,169.2l44.8,0.1l125.2-0.1"/>
@@ -86,8 +84,8 @@
 		c-31,0.5-59.8,2.1-103,0 M507.5,218.4c-39.6,1.3-81.9,0-103,0 M404.5,218.4c0.2-68.9,0.1-127.7,0-169.5 M404.5,218.4
 		c1.7-50.1,0.7-97.9,0-169.5"/>
 	<g id="g6" transform="translate(-0.5 -0.5)">
-		<text id="text5" transform="matrix(0.932 0 0 1 409.1846 21.2311)" class="st5 st6">Search engines</text>
-		<text id="text6" transform="matrix(0.932 0 0 1 419.8096 35.609)" class="st5 st6">(at least one)</text>
+		<text id="text5" transform="matrix(0.932 0 0 1 411.3556 21.2311)" class="st5 st6">Search engine</text>
+		<text id="text6" transform="matrix(0.932 0 0 1 431.6236 35.609)" class="st5 st6">(one of)</text>
 		<polygon id="polygon6" class="st2" points="459.9,43.2 454.8,43.2 454.8,43.2 		"/>
 	</g>
 	<path id="path6" pointer-events="stroke" class="st1" d="M165.4,295.5l104.1-0.9c6.7,0,10.7-3.5,12-10.6l23.9-123.8
@@ -234,7 +232,7 @@
 		<text id="text98" transform="matrix(0.932 0 0 1 1211.499 226.985)" class="st5 st6">MSstats</text>
 	</g>
 	<g id="g103" transform="translate(-0.5 -0.5)">
-		<text id="text103" transform="matrix(0.932 0 0 1 436.084 64.1061)" class="st5 st6">MSGF+</text>
+		<text id="text103" transform="matrix(0.932 0 0 1 440.5060 64.1061)" class="st5 st6">ProSE</text>
 	</g>
 	<path id="path103" pointer-events="stroke" class="st0" d="M279.2,165.8l78.2-0.9c6.6-0.1,11.7-3,15.6-8.8l38.3-59
 		c3.8-5.8-1.4-3.2,5.2-3.4l37.3-0.3"/>
@@ -458,14 +456,6 @@
 <path id="path162" class="st3" d="M430.9,149.8c7.8-9.3,13.7-15.5,26.3-32.4"/>
 <path id="path163" class="st3" d="M419.8,127.1c7.8-9.3,13.7-15.5,26.3-32.4"/>
 <path id="path164" class="st3" d="M406.7,120.8c7.8-9.3,13.7-15.5,26.3-32.4"/>
-<path id="path165" pointer-events="stroke" class="st1" d="M355.7,153.5c8.8,0.1,48.5-16.7,76.3-22.8l44.8-0.4"/>
-<g id="g166" transform="translate(-0.5 -0.5)">
-	<text id="text165" transform="matrix(0.932 0 0 1 405.4688 119.257)" class="st5 st6 st35"> </text>
-	<text id="text166" transform="matrix(0.932 0 0 1 441.4434 119.257)" class="st5 st6">Sage</text>
-</g>
-<path id="path167" pointer-events="stroke" class="st0" d="M357.5,165.9l100.9-19.1"/>
-<path id="path169" pointer-events="all" class="st9" d="M481.8,154.3L481.8,154.3c-5.5,0-9.9-4.7-9.9-10.6v-10.1
-	c0-5.9,4.4-10.6,9.9-10.6l0,0c5.5,0,9.9,4.7,9.9,10.6v10.1C491.7,149.6,487.3,154.3,481.8,154.3z"/>
 <g id="g75512" transform="matrix(1,0,0,0.99644072,47.999999,-25.455682)">
 
 		<g id="g7296" transform="matrix(0.830789,0,0,0.83257119,1086.8209,1004.1008)" inkscape:export-filename="g6237.png" inkscape:export-xdpi="89" inkscape:export-ydpi="89">
