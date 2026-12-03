@@ -194,7 +194,7 @@
 	<path id="path77" pointer-events="none" class="st1" d="M1004.5,106.8h29.1c6.7,0,10-3.5,10-10.7V65.9c0-7.2,3.3-10.7,10-10.7
 		h174.8"/>
 	<g id="g78" transform="translate(-0.5 -0.5)">
-		<text transform="matrix(0.8952 0 0 1 945.6113 369.4816)" class="st17 st6">bigbio/quantms v1.8</text>
+		<text transform="matrix(0.8952 0 0 1 945.6113 369.4816)" class="st17 st6">bigbio/quantms v1.10</text>
 		<text transform="matrix(0.932 0 0 1 1040.7686 369.4816)" class="st17 st6 st18"> </text>
 		<text id="text78" transform="matrix(0.932 0 0 1 945.6113 408.2706)" class="st5 st6">Example analysis pathways</text>
 	</g>
@@ -208,20 +208,11 @@
 		<text id="text86" transform="matrix(0.932 0 0 1 155.2241 270.4376)" class="st5 st6">Add</text>
 		<text id="text87" transform="matrix(0.932 0 0 1 146.9238 285.8883)" class="st5 st6">decoys</text>
 	</g>
-	<path id="path87" pointer-events="none" class="st1" d="M1004.5,106.8h30c6.7,0,10,3.6,10,10.7v15.8c0,7.2,3.3,10.7,10,10.7
-		l173.9,0.1"/>
-	<path id="path88" pointer-events="none" class="st7" d="M1068.7,269.9V172c0-7.2,3.3-10.7,10-10.7l149.6,0.1"/>
-	<path id="path89" pointer-events="none" class="st0" d="M1067.9,274.9V171.6c0-6.9,3.3-10.3,10.1-10.3l150.3,0.1"/>
 	<path id="path91" pointer-events="none" class="st8" d="M1027.5,116.5h-46c-5,0-9-4.3-9-9.7l0,0c0-5.4,4-9.7,9-9.7h46
 		c5,0,9,4.3,9,9.7l0,0C1036.5,112.2,1032.5,116.5,1027.5,116.5z"/>
 	<g id="g92" transform="translate(-0.5 -0.5)">
 		<text id="text91" transform="matrix(0.932 0 0 1 977.2686 75.8014)" class="st5 st6">Proteomics</text>
 		<text id="text92" transform="matrix(0.932 0 0 1 995.5684 91.2521)" class="st5 st6">LFQ</text>
-	</g>
-	<path id="path92" pointer-events="none" class="st8" d="M1228.4,169.2L1228.4,169.2c-5.5,0-9.9-4.7-9.9-10.6v-10.1
-		c0-5.9,4.4-10.6,9.9-10.6l0,0c5.5,0,9.9,4.7,9.9,10.6v10.1C1238.3,164.5,1233.8,169.2,1228.4,169.2z"/>
-	<g id="g93" transform="translate(-0.5 -0.5)">
-		<text id="text93" transform="matrix(0.932 0 0 1 1212.501 134.7096)" class="st5 st6">mzTab</text>
 	</g>
 	<g id="g96" transform="translate(-0.5 -0.5)">
 		<text id="text96" transform="matrix(0.932 0 0 1 1216.7256 45.6529)" class="st5 st6">qpx</text>
@@ -398,13 +389,6 @@
 								<clipPath id="SVGID_10_">
 									<use xlink:href="#SVGID_9_"  style="overflow:visible;"/>
 								</clipPath>
-								<g id="g139" transform="translate(-394 -198)" class="st31">
-									<path id="path137" class="st24" d="M1644.8,338.2h12.2l7.8,8.4v19h-20V338.2z"/>
-									<path id="path138" class="st25" d="M1643,351.9c0-0.8,0.6-1.4,1.3-1.4h21.2c0.7,0,1.3,0.6,1.3,1.4v5.6
-										c0,0.8-0.6,1.4-1.3,1.4h-21.2c-0.7,0-1.3-0.6-1.3-1.4V351.9z"/>
-									<text id="text138" transform="matrix(0.932 0 0 1 1646.1143 356.5905)" class="st11 st5 st32">mzTab</text>
-									<path id="path139" class="st25" d="M1657,352.5V345l7.8,7.5H1657z"/>
-								</g>
 							</g>
 						</g>
 					</g>
