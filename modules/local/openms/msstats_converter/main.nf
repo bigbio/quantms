@@ -4,7 +4,7 @@ process MSSTATS_CONVERTER {
     label 'openms'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:56ee1ebf687822e0692bf59b3fe857ffae38ae6ee7debfb95ad4de1c0f305709' :
+        'oras://ghcr.io/bigbio/openms-tools-thirdparty-sif:2026.12.03' :
         'ghcr.io/bigbio/openms-tools-thirdparty:2026.12.03' }"
 
     input:
