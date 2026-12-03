@@ -5,7 +5,7 @@ process ISOBARIC_WORKFLOW {
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
         'oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:56ee1ebf687822e0692bf59b3fe857ffae38ae6ee7debfb95ad4de1c0f305709' :
-        'ghcr.io/openms/openms-tools-thirdparty@sha256:48ef83bd7ecadfe6d8fb26395487003041bc11b90ac790fc4f0bdd2a9dddcca3' }"
+        'ghcr.io/bigbio/openms-tools-thirdparty:2026.12.03' }"
 
     input:
     val(labelling_type)
