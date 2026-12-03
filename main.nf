@@ -17,6 +17,7 @@
 
 include { QUANTMS  } from './workflows/quantms'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_quantms_pipeline'
+include { validateInputParameters } from './subworkflows/local/utils_nfcore_quantms_pipeline'
 include { UTILS_NEXTFLOW_PIPELINE   } from './subworkflows/nf-core/utils_nextflow_pipeline'
 
 
@@ -46,6 +47,9 @@ workflow BIGBIO_QUANTMS {
 workflow {
 
     main:
+
+    // Stop on removed parameters (nf-schema only warns about unknown parameters)
+    validateInputParameters()
 
     // Dump parameters to JSON file for documenting the pipeline settings
 
