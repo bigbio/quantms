@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trim the selected variable-modification value before validation so a whitespace-only fallback cannot bypass the MS-GF+ empty-modification check.
 - Match each Sage identification file to its run by exact name. A run such as `fr1` no longer also collects the identifications of `fr10` after IDRipper splits a multi-run search.
 - Declare Sage outputs for Bruker `.d` runs without the `.d` suffix, as IDRipper names them.
+- Stop at start-up when `add_decoys` would mark decoys with an affix OpenMS cannot detect, such as the suffix `rev` without `_`. The peptide indexing of the search engines and ProteomicsLFQ only detect a fixed set of affixes, so such a database used to fail later in PercolatorAdapter with "No decoys found". `validateInputParameters` is called again, so the check for the removed `--ms2features_range` runs too.
 
 ### `Dependencies`
 

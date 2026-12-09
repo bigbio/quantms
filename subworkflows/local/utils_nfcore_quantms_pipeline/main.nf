@@ -73,12 +73,20 @@ workflow PIPELINE_COMPLETION {
 // Check and validate pipeline parameters
 //
 def validateInputParameters() {
-    genomeExistsError()
-
     // Removed parameters — error loudly with migration guidance.
     // nf-schema only warns on unknown params by default, so these need an explicit check.
     if (params.containsKey('ms2features_range')) {
         error("The parameter `--ms2features_range` has been removed. Per-file Percolator (previously `independent_run`) is now the only supported topology; drop this parameter from your config.")
+    }
+
+    // OpenMS finds the generated decoys by auto-detection (peptide indexing of the search engines, ProteomicsLFQ),
+    // which only knows these affixes; the patterns are those of DecoyHelper in OpenMS FASTAContainer.h
+    if (params.add_decoys) {
+        def affixes = ['decoy', 'dec', 'reverse', 'rev', 'reversed', '__id_decoy', 'xxx', 'shuffled', 'shuffle', 'pseudo', 'random']
+        def pattern = params.decoy_string_position == 'suffix' ? '(_' + affixes.join('*|_') + ')$' : '^(' + affixes.join('_*|') + '_*)'
+        if (!(params.decoy_string.toString().toLowerCase() =~ pattern).find()) {
+            error("OpenMS cannot detect decoys marked by the ${params.decoy_string_position} `--decoy_string ${params.decoy_string}`. It only recognises these affixes (case-insensitive): ${affixes.join(', ')}. Use one as a prefix (e.g. `DECOY_`, `rev`) or after '_' as a suffix (e.g. `_rev`).")
+        }
     }
 }
 

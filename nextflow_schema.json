@@ -137,7 +137,7 @@
                     "description": "Pre- or suffix of decoy proteins in their accession",
                     "default": "DECOY_",
                     "fa_icon": "fas fa-font",
-                    "help_text": "If [`--add-decoys`](#add_decoys) was set, this setting is used during generation and passed to all tools that need decoy information.\n If decoys were appended to the database externally, this setting needs to match the used affix. (While OpenMS tools can infer the affix automatically, some thirdparty tools might not.)\nTypical values are 'rev', 'decoy', 'dec'. Look for them in your database."
+                    "help_text": "If [`--add-decoys`](#add_decoys) was set, this setting is used during generation and passed to all tools that need decoy information. OpenMS detects the generated decoys automatically, so the affix must be one it recognises (case-insensitive): 'decoy', 'dec', 'reverse', 'rev', 'reversed', '__id_decoy', 'xxx', 'shuffled', 'shuffle', 'pseudo' or 'random', as a prefix or after '_' as a suffix (e.g. '_rev'); otherwise the pipeline stops at start-up.\n If decoys were appended to the database externally, this setting needs to match the used affix. (While OpenMS tools can infer the affix automatically, some thirdparty tools might not.)\nTypical values are 'rev', 'decoy', 'dec'. Look for them in your database."
                 },
                 "decoy_string_position": {
                     "type": "string",
