@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trim the selected variable-modification value before validation so a whitespace-only fallback cannot bypass the MS-GF+ empty-modification check.
 - Match each Sage identification file to its run by exact name. A run such as `fr1` no longer also collects the identifications of `fr10` after IDRipper splits a multi-run search.
 - Declare Sage outputs for Bruker `.d` runs without the `.d` suffix, as IDRipper names them.
+- Record the pmultiqc version in `versions.yml`. The `bigbio/pmultiqc` module called `multiqc --pmultiqc_version`, which MultiQC 1.35 rejects, so the version was empty; it now calls `--pmultiqc-version`.
 - Pass `decoy_string_position` to the `IsobaricWorkflow` picked protein FDR. It only received `decoy_string`, read a suffix (e.g. `_rev`) as a prefix and crashed with `std::out_of_range`.
 - Stop at start-up when `add_decoys` would mark decoys with an affix OpenMS cannot detect, such as the suffix `rev` without `_`. The peptide indexing of the search engines and ProteomicsLFQ only detect a fixed set of affixes, so such a database used to fail later in PercolatorAdapter with "No decoys found". `validateInputParameters` is called again, so the check for the removed `--ms2features_range` runs too.
 

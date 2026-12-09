@@ -12,7 +12,7 @@
                     },
                     "pmultiqc": {
                         "branch": "main",
-                        "git_sha": "7cd54b39383fed0257b916e1060608b7ef322023",
+                        "git_sha": "ba5a72ac04299d5c171e9fec6faaa6da828f4c48",
                         "installed_by": ["modules"]
                     },
                     "qpx/openmsconsensus": {
