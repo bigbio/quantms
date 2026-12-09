@@ -1,0 +1,48 @@
+Changes in component 'bigbio/qpx/openmsconsensus'
+Changes in 'qpx/openmsconsensus/main.nf':
+--- modules/bigbio/qpx/openmsconsensus/main.nf
++++ modules/bigbio/qpx/openmsconsensus/main.nf
+@@ -4,11 +4,9 @@
+     label 'error_retry'
+ 
+     conda "${moduleDir}/environment.yml"
+-    // qpx is published to GHCR on every release (immediately available on tag);
+-    // a single image serves Docker (native) and Singularity (via docker://).
+-    // BioContainers/Galaxy-depot lag the release, so GHCR is used for containers;
+-    // -profile conda still resolves the bioconda package in environment.yml.
+-    container "ghcr.io/bigbio/qpx:1.1.6"
++    container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
++        'https://depot.galaxyproject.org/singularity/qpx:1.4.0--pyhdfd78af_0' :
++        'biocontainers/qpx:1.4.0--pyhdfd78af_0' }"
+ 
+     input:
+     path(consensusxml)
+@@ -44,7 +42,6 @@
+         ${fasta_arg} \\
+         --output-folder qpx_output \\
+         --output-prefix ${prefix} \\
+-        --compression zstd \\
+         ${args}
+ 
+     # qpx >= 1.1.5 writes the MuData view itself at the end of `convert`
+
+Changes in 'qpx/openmsconsensus/environment.yml':
+--- modules/bigbio/qpx/openmsconsensus/environment.yml
++++ modules/bigbio/qpx/openmsconsensus/environment.yml
+@@ -2,9 +2,4 @@
+   - conda-forge
+   - bioconda
+ dependencies:
+-  # qpx is on PyPI; bioconda lags a release, so pin the PyPI release to match the
+-  # GHCR container version. Switch to `bioconda::qpx=<version>` once bioconda
+-  # publishes it.
+-  - pip
+-  - pip:
+-      - qpx==1.1.6
++  - bioconda::qpx=1.4.0
+
+'modules/bigbio/qpx/openmsconsensus/meta.yml' is unchanged
+'modules/bigbio/qpx/openmsconsensus/tests/nextflow.config' is unchanged
+'modules/bigbio/qpx/openmsconsensus/tests/main.nf.test.snap' is unchanged
+'modules/bigbio/qpx/openmsconsensus/tests/main.nf.test' is unchanged
+************************************************************

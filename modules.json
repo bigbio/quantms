@@ -18,7 +18,8 @@
                     "qpx/openmsconsensus": {
                         "branch": "main",
                         "git_sha": "ba5a72ac04299d5c171e9fec6faaa6da828f4c48",
-                        "installed_by": ["modules"]
+                        "installed_by": ["modules"],
+                        "patch": "modules/bigbio/qpx/openmsconsensus/qpx-openmsconsensus.diff"
                     },
                     "thermorawfileparser": {
                         "branch": "main",
