@@ -17,7 +17,7 @@
                     },
                     "qpx/openmsconsensus": {
                         "branch": "main",
-                        "git_sha": "c2c00e74fa8495c219a517631f6c3c9d3554712a",
+                        "git_sha": "fb168b3129d47a7c6a31b9e174799ac6d6d510c3",
                         "installed_by": ["modules"],
                         "patch": "modules/bigbio/qpx/openmsconsensus/qpx-openmsconsensus.diff"
                     },
