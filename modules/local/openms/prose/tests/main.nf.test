@@ -39,7 +39,7 @@ nextflow_process {
                         variablemodifications: 'Acetyl (N-term),Deamidated (N),Deamidated (Q),Oxidation (M),Phospho (S),Phospho (T),Phospho (Y)'
                     ]],
                     // test_lfq_prose run (Thermo RAW, read directly)
-                    [file('https://ftp.pride.ebi.ac.uk/pride/data/archive/2019/09/PXD007058/SF_200217_pPeptideLibrary_pool1_HCDnlETcaD_OT_rep1.raw', checkIfExists: true)],
+                    [file('https://github.com/bigbio/quantms-test-datasets/releases/download/ci-raw-v1/SF_200217_pPeptideLibrary_pool1_HCDnlETcaD_OT_rep1.raw', checkIfExists: true)],
                     db
                 ])
                 """
@@ -89,7 +89,7 @@ nextflow_process {
                         variablemodifications: 'Acetyl (N-term),Deamidated (N),Deamidated (Q),Oxidation (M),Phospho (S),Phospho (T),Phospho (Y)'
                     ]],
                     // test_lfq_prose run (Thermo RAW, read directly)
-                    [file('https://ftp.pride.ebi.ac.uk/pride/data/archive/2019/09/PXD007058/SF_200217_pPeptideLibrary_pool1_HCDnlETcaD_OT_rep1.raw', checkIfExists: true)],
+                    [file('https://github.com/bigbio/quantms-test-datasets/releases/download/ci-raw-v1/SF_200217_pPeptideLibrary_pool1_HCDnlETcaD_OT_rep1.raw', checkIfExists: true)],
                     db
                 ])
                 """
@@ -132,7 +132,7 @@ nextflow_process {
                     fixedmodifications: 'Carbamidomethyl (C)',
                     variablemodifications: 'Acetyl (N-term),Deamidated (N),Deamidated (Q),Oxidation (M),Phospho (S),Phospho (T),Phospho (Y)'
                 ] }
-                def raw = { id -> file("https://ftp.pride.ebi.ac.uk/pride/data/archive/2019/09/PXD007058/\${id}.raw", checkIfExists: true) }
+                def raw = { id -> file("https://github.com/bigbio/quantms-test-datasets/releases/download/ci-raw-v1/\${id}.raw", checkIfExists: true) }
                 def ids = ['SF_200217_pPeptideLibrary_pool1_HCDnlETcaD_OT_rep1', 'SF_200217_pPeptideLibrary_pool1_HCDnlETcaD_OT_rep2']
                 input[0] = channel.of([
                     'rep1_and_1_more',
