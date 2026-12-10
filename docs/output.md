@@ -162,7 +162,7 @@ Depending on the workflow type, the main output files will be found in the follo
 The specific files include:
 
 - DDA-LFQ and DDA-ISO quantification results:
-  - `qpx/` - [QPX](https://bigbio.github.io/qpx/) dataset published flat: the `psm`/`feature`/`pg` parquet views + `run`/`sample`/`ontology`/`provenance`/`dataset` metadata parquets + the MuData `.h5mu` container — the published quantification artifact
+  - `qpx/` - [QPX](https://bigbio.github.io/qpx/) dataset published flat: the `psm`/`feature`/`pg` parquet views + `run`/`sample`/`ontology`/`provenance`/`dataset` metadata parquets + the `protein` view (from the search database) + a copy of the SDRF (`<prefix>.sdrf.tsv`) + the MuData `.h5mu` container — the published quantification artifact
   - `quant_tables/*_msstats_in.csv` - [MSstats-ready](#msstats-ready-quantity-tables) quantity tables
 
 ## Output description
@@ -244,7 +244,7 @@ MSstats independently outside the pipeline.
 QPX is the published quantification artifact for both DDA-LFQ and DDA-ISO. It is a columnar
 [QPX](https://bigbio.github.io/qpx/) dataset produced by converting the OpenMS `consensusXML` + the SDRF with the
 `qpx` tool (`qpxc convert openms-consensus`): `psm`/`feature`/`pg` Parquet views, the `run`/`sample`/`ontology`/
-`provenance`/`dataset` metadata tables, and a combined MuData (`.h5mu`) container — with canonical TMT/iTRAQ/LFQ
+`provenance`/`dataset` metadata tables, the `protein` view built from the search database, a copy of the SDRF, and a combined MuData (`.h5mu`) container — with canonical TMT/iTRAQ/LFQ
 channel labels. The dataset is published flat under `qpx/`, the same layout as the DIA-NN (`quantmsdiann`) QPX
 output. See the [QPX specification](https://bigbio.github.io/qpx/) for the view schemas and file layout.
 
