@@ -38,7 +38,7 @@ This is **non-negotiable**. All code must pass formatting and style checks befor
 **Key Features:**
 
 - Built with Nextflow DSL2
-- Integrates multiple search engines: Comet, MSGF+, Sage, DIA-NN
+- Search engines: ProSE (default) or Comet for DDA, DIA-NN for DIA
 - Uses OpenMS tools for proteomics processing
 - Statistical analysis with MSstats
 - Quality control with pmultiqc
@@ -200,7 +200,6 @@ This updates `nextflow_schema.json` with interactive prompts to add descriptions
 | TMT with correction     | `test_tmt_corr`             | `nextflow run . -profile test_tmt_corr,docker --outdir results`             |
 | DIA workflow            | `test_dia`                  | `nextflow run . -profile test_dia,docker --outdir results`                  |
 | PTM localization        | `test_localize`             | `nextflow run . -profile test_localize,docker --outdir results`             |
-| Sage search engine      | `test_lfq_sage`             | `nextflow run . -profile test_lfq_sage,docker --outdir results`             |
 | AlphaPeptDeep rescoring | `test_dda_id_alphapeptdeep` | `nextflow run . -profile test_dda_id_alphapeptdeep,docker --outdir results` |
 | MS2PIP rescoring        | `test_dda_id_ms2pip`        | `nextflow run . -profile test_dda_id_ms2pip,docker --outdir results`        |
 
@@ -233,7 +232,6 @@ All test profiles are in `conf/tests/`:
 - `test_dia.config` - DIA label-free
 - `test_latest_dia.config` - Latest DIA version
 - `test_localize.config` - PTM localization
-- `test_lfq_sage.config` - LFQ with Sage
 - `test_full_lfq.config` - Full-size LFQ dataset
 - `test_full_tmt.config` - Full-size TMT dataset
 - `test_full_dia.config` - Full-size DIA dataset
@@ -389,7 +387,7 @@ Understanding what runs automatically helps you anticipate issues:
 **Matrix**:
 
 - Nextflow: `25.04.0`
-- Test profiles: All 7 main profiles (lfq, tmt, dia, localize, sage, alphapeptdeep, ms2pip)
+- Test profiles: All 6 main profiles (lfq, tmt, dia, localize, alphapeptdeep, ms2pip)
 - Container: Docker
 
 **Steps**:

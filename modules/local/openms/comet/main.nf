@@ -4,8 +4,8 @@ process COMET {
     label 'openms'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/bigbio/openms-tools-thirdparty-sif:2026.10.04' :
-        'ghcr.io/bigbio/openms-tools-thirdparty:2026.10.04' }"
+        'oras://ghcr.io/bigbio/openms-tools-thirdparty-sif:2026.12.03' :
+        'ghcr.io/bigbio/openms-tools-thirdparty:2026.12.03' }"
 
     input:
     tuple val(meta), path(mzml_file), path(database)
@@ -52,18 +52,7 @@ process COMET {
         range.add(isoRangeComet[1])
         isoSlashComet = range.join("/")
     }
-    // for consensusID the cutting rules need to be the same. So we adapt to the loosest rules from MSGF
-    // TODO find another solution. In ProteomicsLFQ we re-run PeptideIndexer (remove??) and if we
-    // e.g. add XTandem, after running ConsensusID it will lose the auto-detection ability for the
-    // XTandem specific rules.
     enzyme = meta.enzyme
-    if (params.search_engines.contains("msgf")){
-        if (meta.enzyme == "Trypsin") enzyme = "Trypsin/P"
-        else if (meta.enzyme == "Arg-C") enzyme = "Arg-C/P"
-        else if (meta.enzyme == "Asp-N") enzyme = "Arg-N/B"
-        else if (meta.enzyme == "Chymotrypsin") enzyme = "Chymotrypsin/P"
-        else if (meta.enzyme == "Lys-C") enzyme = "Lys-C/P"
-    }
 
     num_enzyme_termini = ""
     if (meta.enzyme == "unspecific cleavage")

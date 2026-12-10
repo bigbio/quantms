@@ -200,11 +200,17 @@
                     "fa_icon": "fas fa-font",
                     "help_text": "Which MS levels to pick as comma separated list, e.g. `--peakpicking_ms_levels 1,2`. Leave empty for auto-detection."
                 },
+                "convert_raw": {
+                    "type": "boolean",
+                    "description": "Convert Thermo .raw files to mzML with ThermoRawFileParser instead of reading them directly",
+                    "fa_icon": "far fa-check-square",
+                    "help_text": "By default, Thermo .raw files are read directly by the OpenMS tools (ProSE, Comet, ProteomicsLFQ) without conversion. Enable this for steps that require mzML input: PSM cleaning, OpenMS peak picking, MS2 feature rescoring, PTM localization and isobaric (TMT/iTRAQ) quantification. The pipeline stops with an explicit error if such a step receives an unconverted vendor file."
+                },
                 "convert_dotd": {
                     "type": "boolean",
-                    "description": "Convert bruker .d files to mzML",
+                    "description": "Convert Bruker .d directories to mzML instead of reading them directly",
                     "fa_icon": "far fa-check-square",
-                    "help_text": "Whether to convert raw .d bruker files to .mzML"
+                    "help_text": "By default, Bruker .d (timsTOF) directories are read directly by the OpenMS tools without conversion. Enable this to convert them to mzML with tdf2mzml, e.g. for steps that require mzML input (see `--convert_raw`)."
                 },
                 "reindex_mzml": {
                     "type": "boolean",
@@ -236,29 +242,50 @@
             "properties": {
                 "search_engines": {
                     "type": "string",
-                    "description": "A comma separated list of search engines to use (and combine). Valid: comet, msgf, sage",
-                    "default": "comet",
+                    "description": "Search engine to use. Valid: prose (default) or comet",
+                    "default": "prose",
                     "fa_icon": "fas fa-tasks",
-                    "help_text": "A comma-separated list of search engines to run in parallel on each mzML file. Currently supported: comet, msgf and sage (default: comet)\nIf more than one search engine is given, results are combined based on posterior error probabilities (see the different types\nof estimation procedures under [`--posterior_probabilities`](#posterior_probabilities)). Combination is done with\n[ConsensusID](https://abibuilder.cs.uni-tuebingen.de/archive/openms/Documentation/release/latest/html/TOPP_ConsensusID.html).\nSee also its corresponding [`--consensusid_algorithm`](#--consensusid_algorithm) parameter for different combination strategies.\nCombinations may profit from an increased [`--num_hits`](#--num_hits) parameter."
+                    "help_text": "The search engine to run on each spectrum file: prose (default) or comet. MS-GF+ and Sage have been removed, and search engines are no longer combined.\n[ProSE](https://openms.de) is the OpenMS search engine. It performs its own target-decoy handling and internal Percolator rescoring, so no separate PSM rescoring step is run for it; it does not support `--ms2features_enable` or `--psm_clean`.\nFor Comet, PSMs are rescored with OpenMS PercolatorAdapter in-process (the external percolator binary is only used for peptide/protein-level FDR, i.e. `--fdr_level` other than `psm_level_fdrs`).",
+                    "enum": ["prose", "comet"]
                 },
-                "sage_processes": {
+                "prose_peptdeep": {
+                    "type": "boolean",
+                    "description": "Rescore ProSE PSMs with PeptDeep (ONNX) predicted fragment intensity and retention time features.",
+                    "default": true,
+                    "fa_icon": "far fa-check-square",
+                    "help_text": "With ProSE (`--search_engines prose`), adds the AlphaPeptDeep-predicted features ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found and rt_abs_error to every PSM before ProSE's internal Percolator rescoring. Requires an OpenMS image built with ONNX Runtime and the PeptDeep models; the pipeline fails if the prediction features are unavailable or were not computed. Set to false to explicitly rescore without predicted features."
+                },
+                "prose_peptdeep_instrument": {
+                    "type": "string",
+                    "description": "Instrument class for the PeptDeep MS2 prediction model used by ProSE rescoring.",
+                    "default": "QE",
+                    "fa_icon": "fas fa-microscope",
+                    "enum": ["QE", "Lumos", "timsTOF", "SciexTOF", "ThermoTOF"],
+                    "help_text": "Instrument class passed to the PeptDeep MS2 model (`--prose_peptdeep`). Instruments not in the list are best approximated by the closest class (e.g. Orbitrap Exploris/Astral: QE or ThermoTOF; timsTOF: timsTOF). The collision energy is calibrated automatically from the data."
+                },
+                "prose_batch_size": {
                     "type": "integer",
-                    "description": "Number of sage processes to be spawned.",
-                    "default": 1,
-                    "fa_icon": "fas fa-sliders-h",
-                    "help_text": "Since sage's runtime benefits from building an index only once per database and processing files in parallel, you can choose the number of sage processes to be spawned here. Input mzMLs will be distributed equally among them in arbitrary order."
+                    "minimum": 1,
+                    "description": "Maximum number of runs searched by one ProSE task (default: all runs with the same search settings in one task).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "ProSE searches all runs of a task against one fragment index that it builds once per task. By default, all runs that share their search settings (enzyme, tolerances and units, fixed and variable modifications, from the SDRF) are searched in one task, so the index is built once per settings group. `--prose_batch_size 4` splits each group into tasks of at most 4 runs (sorted by run name). Batching does not change the results: every run is rescored and FDR-filtered on its own (protein FDR is left to ProteomicsLFQ), and a run that cannot be rescored on its own fails the task. Larger tasks hold more spectra in memory and are the unit of retry and `-resume`. Mutually exclusive with `--prose_batches`."
+                },
+                "prose_batches": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of ProSE tasks per group of runs with the same search settings (balanced; at most one run per task).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "Splits the runs of each search-settings group into this many tasks of (nearly) equal size, e.g. `--prose_batches 8`; groups with fewer runs get one task per run. Each task builds its own fragment index. Mutually exclusive with `--prose_batch_size`."
                 },
                 "met_excision": {
                     "type": "boolean",
                     "description": "Database searches accounted for N-terminal methionine excision, a common co-translational modification where the initial methionine is enzymatically removed from proteins.",
                     "default": true,
-                    "fa_icon": "far fa-check-square",
-                    "help_text": "Warning: not supported by sage yet."
+                    "fa_icon": "far fa-check-square"
                 },
                 "num_enzyme_termini": {
                     "type": "string",
                     "description": "Specify the amount of termini matching the enzyme cutting rules for a peptide to be considered. Valid values are `fully` (default), `semi`, or `none`",
-                    "help_text": "Warning: not supported by sage yet.",
                     "default": "fully",
                     "fa_icon": "fas fa-list-ol",
                     "enum": ["fully", "semi", "none"]
@@ -311,25 +338,19 @@
                     "description": "The fragmentation method used during tandem MS. (MS/MS or MS2).",
                     "default": "HCD",
                     "fa_icon": "fas fa-list-ol",
-                    "help_text": "Currently unsupported. Defaults to `ALL` for Comet and `from_spectrum`, for MSGF. Should be a sensible default for 99% of the cases.",
+                    "help_text": "Currently unsupported. Defaults to `ALL` for Comet. Should be a sensible default for 99% of the cases.",
                     "hidden": true
                 },
                 "isotope_error_range": {
                     "type": "string",
-                    "description": "Comma-separated range of integers with allowed isotope peak errors for precursor tolerance (like MS-GF+ parameter '-ti'). E.g. -1,3",
+                    "description": "Comma-separated range of integers with allowed isotope peak errors for precursor tolerance. E.g. -1,3",
                     "default": "0,1",
                     "fa_icon": "fas fa-tasks",
-                    "help_text": "Range of integers with allowed isotope peak errors (like MS-GF+ parameter '-ti'). Takes into account the error introduced by choosing a non-monoisotopic peak for fragmentation. Combined with 'precursor_mass_tolerance'/'precursor_error_units', this determines the actual precursor mass tolerance. E.g. for experimental mass 'exp' and calculated mass 'calc', '-precursor_mass_tolerance 20 -precursor_error_units ppm -isotope_error_range -1,2' tests '|exp - calc - n * 1.00335 Da| < 20 ppm' for n = -1, 0, 1, 2."
+                    "help_text": "Range of integers with allowed isotope peak errors. Takes into account the error introduced by choosing a non-monoisotopic peak for fragmentation. Combined with 'precursor_mass_tolerance'/'precursor_error_units', this determines the actual precursor mass tolerance. E.g. for experimental mass 'exp' and calculated mass 'calc', '-precursor_mass_tolerance 20 -precursor_error_units ppm -isotope_error_range -1,2' tests '|exp - calc - n * 1.00335 Da| < 20 ppm' for n = -1, 0, 1, 2."
                 },
                 "instrument": {
                     "type": "string",
                     "description": "Type of instrument that generated the data. 'low_res' or 'high_res' (default; refers to LCQ and LTQ instruments)",
-                    "fa_icon": "fas fa-list-ol"
-                },
-                "protocol": {
-                    "type": "string",
-                    "description": "MSGF only: Labeling or enrichment protocol used, if any (options: 'automatic', 'phospho', 'iTRAQ', 'iTRAQ_phospho', 'TMT', 'none') Default: automatic",
-                    "default": "automatic",
                     "fa_icon": "fas fa-list-ol"
                 },
                 "min_precursor_charge": {
@@ -346,13 +367,13 @@
                 },
                 "min_peptide_length": {
                     "type": "integer",
-                    "description": "Minimum peptide length to consider (works with MSGF and in newer Comet versions)",
+                    "description": "Minimum peptide length to consider",
                     "default": 6,
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "max_peptide_length": {
                     "type": "integer",
-                    "description": "Maximum peptide length to consider (works with MSGF and in newer Comet versions)",
+                    "description": "Maximum peptide length to consider",
                     "default": 40,
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -1000,6 +1021,27 @@
                     "default": "feature_intensity",
                     "enum": ["feature_intensity", "spectral_counting"],
                     "fa_icon": "fas fa-list-ol"
+                },
+                "lfq_distributed_featurefinding": {
+                    "type": "boolean",
+                    "description": "Run ProteomicsLFQ feature detection in separate tasks (one run each by default) with feature checkpoints, then combine them in a single task",
+                    "default": true,
+                    "fa_icon": "fas fa-project-diagram",
+                    "help_text": "With 'feature_intensity' quantification, ProteomicsLFQ feature detection is scattered into `ProteomicsLFQ -detect_only -feat_dir` tasks of one run each (see `--lfq_feature_batch_size`, `--lfq_feature_batches`). The resulting `.featureParquet` checkpoints are gathered by a final ProteomicsLFQ task that performs alignment, linking, inference and quantification. With `-resume`, changing only inference, FDR or protein quantification parameters re-runs only the final task. Set to false to run ProteomicsLFQ as a single task over all runs."
+                },
+                "lfq_feature_batch_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of runs per distributed ProteomicsLFQ feature detection task (default: 1).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "With `--lfq_distributed_featurefinding`, groups the runs (sorted by run name) into feature detection tasks of at most this many runs, e.g. `--lfq_feature_batch_size 4`. Each task writes one checkpoint per run; the combining task is unchanged, so the quantities do not depend on the batch size. Fewer, larger tasks reduce scheduling and startup overhead but use more time and memory per task, and a task is the unit of retry and `-resume`: changing a run re-detects its whole batch, and changing the batch composition (e.g. adding runs) re-runs the batches that changed. By default, detection of a run starts as soon as its identifications are ready; with batching, detection starts after all runs are identified. Mutually exclusive with `--lfq_feature_batches`."
+                },
+                "lfq_feature_batches": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of distributed ProteomicsLFQ feature detection tasks (balanced; at most one run per task).",
+                    "fa_icon": "fas fa-layer-group",
+                    "help_text": "With `--lfq_distributed_featurefinding`, splits the runs into this many feature detection tasks of (nearly) equal size; with fewer runs, one task per run. Mutually exclusive with `--lfq_feature_batch_size`."
                 },
                 "lfq_seeding_algorithm": {
                     "type": "string",

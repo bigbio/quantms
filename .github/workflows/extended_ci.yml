@@ -33,6 +33,7 @@ jobs:
         test_profile:
           [
             "test_lfq",
+            "test_lfq_prose",
             "test_localize",
             "test_tmt",
             "test_dda_id_alphapeptdeep",
@@ -120,7 +121,9 @@ jobs:
     name: Singularity Tests
     needs: test-docker
     if: ${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'bigbio/quantms') }}
-    runs-on: ubuntu-latest
+    # Ubuntu 24.04 is pinned: install-singularity builds Singularity from source, which no longer
+    # compiles with the default C23 compiler on Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -130,6 +133,7 @@ jobs:
         test_profile:
           [
             "test_lfq",
+            "test_lfq_prose",
             "test_localize",
             "test_tmt",
             "test_dda_id_ms2pip",

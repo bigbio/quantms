@@ -13,9 +13,18 @@ runs:
       id: resolve
       shell: bash
       run: |
-        sdrf=$(sed -nE "s/^\s*input\s*=\s*'([^']+)'.*/\1/p" "conf/tests/${{ inputs.test_profile }}.config")
+        sdrf=$(sed -nE "s/^\s*input\s*=\s*['\"]([^'\"]+)['\"].*/\1/p" "conf/tests/${{ inputs.test_profile }}.config")
+        # Profiles can read a sample sheet from the repository ("${projectDir}/tests/fixtures/...").
+        # The cache key then follows the file's content, so editing the sheet downloads afresh.
+        sdrf=${sdrf/'${projectDir}'/$GITHUB_WORKSPACE}
+        if [ -f "$sdrf" ]; then
+          key=$(sha256sum "$sdrf" | cut -c1-16)
+          sdrf="file://$sdrf"
+        else
+          key=$(printf '%s' "$sdrf" | sha256sum | cut -c1-16)
+        fi
         echo "sdrf=$sdrf" >> "$GITHUB_OUTPUT"
-        echo "key=test-data-$(printf '%s' "$sdrf" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        echo "key=test-data-$key" >> "$GITHUB_OUTPUT"
 
     - name: Restore cached test data
       id: cache

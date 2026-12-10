@@ -11,9 +11,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.10.0] bigbio/quantms - [15/08/2026] - [London]
 
+### `Added`
+
+- **ProSE search engine**: OpenMS ProSE (`--search_engines prose`) is supported and is the new default. ProSE rescores PSMs with its in-process Percolator (`-Search:rescore true`), so no separate rescoring step runs for it; the pipeline fails if the internal rescoring did not happen. ProSE writes its identifications natively as `.idparquet`. ProSE writes idXML (`-out_idxml`), which the module converts to `.idparquet` with IDFileConverter until ProSE `.idparquet` output (OpenMS/OpenMS#10450) is in the pinned image.
+- **Direct vendor file reading**: Thermo `.raw` files and Bruker `.d` directories are read directly by the OpenMS tools (no mzML conversion) by default. New `--convert_raw` restores the ThermoRawFileParser conversion; steps that need mzML fail with an explicit error for unconverted vendor files.
+- [#739](https://github.com/bigbio/quantms/issues/739) **Distributed LFQ feature finding**: ProteomicsLFQ feature detection runs per run (`-detect_only -feat_dir`) and a final ProteomicsLFQ task combines the `.featureParquet` checkpoints (new `--lfq_distributed_featurefinding`, default `true`).
+- **ProSE PeptDeep rescoring**: ProSE adds PeptDeep (ONNX) predicted MS2 and RT features before its internal Percolator rescoring (new `--prose_peptdeep`, default `true`, and `--prose_peptdeep_instrument`). The pipeline fails if the predicted features were not computed (OpenMS without ONNX Runtime or models); `--prose_peptdeep false` opts out explicitly.
+- New `test_lfq_prose` CI profile (Thermo RAW + ProSE + distributed LFQ).
+- `test_lfq` now runs ProSE with PeptDeep on six ProteoBench human/yeast/E. coli runs (PXD028735, Q Exactive HF-X; data in [bigbio/quantms-test-datasets `testdata/lfq_ci_hye`](https://github.com/bigbio/quantms-test-datasets/tree/quantms/testdata/lfq_ci_hye)) instead of Comet on the BSA runs. Each run is cut into two adjacent 2-minute windows that the sample sheet gives as two fractions of one sample, so the profile still covers fractionated designs. Each slice has enough spectra for ProSE's per-run Percolator rescoring. The sample sheet is a fixture in `tests/fixtures/sdrf/`.
+- **ProSE batching**: ProSE searches all runs with the same search settings (enzyme, tolerances, modifications) in one task, building its fragment index once per settings group. `--prose_batch_size` (runs per task) or `--prose_batches` (tasks per settings group) split the groups. Rescoring and PSM FDR stay per run (ProSE protein FDR is disabled, outputs are not merged); a run that Percolator cannot rescore on its own fails the task, and every run's output is checked for Percolator rescoring and PeptDeep predicted features. ProSE logs and summaries are written per task (`prose_<batch>.log`, `prose_<batch>_summary.yaml`).
+- **Batched LFQ feature detection**: `--lfq_feature_batch_size` or `--lfq_feature_batches` group distributed ProteomicsLFQ feature detection into fewer tasks (default: one run per task); each task still writes one checkpoint per run.
+
 ### `Changed`
 
+- **BREAKING — default search engine is now `prose`** (previously `comet`).
+- PercolatorAdapter runs Percolator in-process (`-use_subprocess false`); the pipeline fails if PSM-level rescoring silently fell back to the external binary. Peptide/protein-level FDR modes still use the external binary.
+- ProteomicsLFQ and IsobaricWorkflow no longer write the unused mzTab file.
+- ProSE honours `--run_fdr_cutoff` (applied after its internal rescoring; values <= 0 are rejected) and `--decoy_string` (custom decoy prefix or suffix), and rejects `--fdr_level` other than `psm_level_fdrs` at startup.
+- Distributed LFQ feature detection uses the same `--protein_quant` mode as the combining step, so `strictly_unique_peptides` keeps protein references and `-resume` re-runs detection when the mode changes ([OpenMS#10481](https://github.com/OpenMS/OpenMS/issues/10481)).
+- Test profiles that use localization, isobaric quantification or MS2 feature rescoring set `convert_raw = true`.
+- Test profiles that searched with MS-GF+ and/or Sage now search with one engine. `test_localize`, `test_tmt` and `test_tmt_corr` use ProSE, the default engine. `test_dda_id_*` use Comet, because ProSE does not support `--ms2features_enable`. `test_full_lfq` and `test_full_tmt` also use Comet. `test_full_lfq` reads the RAW files directly.
+
 - [#729](https://github.com/bigbio/quantms/pull/729) **Migrate to the shared `bigbio/pmultiqc` nf-module**: the local `pmultiqc` module is replaced by the community-maintained nf-module and `pmultiqc` is bumped to `0.0.47`. MultiQC flags previously hard-coded inside the module are now passed via `ext.args` in `conf/modules/shared.config`, and the quantms logo is staged alongside the report inputs.
+
+### `Removed`
+
+- **BREAKING — MS-GF+ and Sage search engines**: quantms supports ProSE (default) and Comet only. The `MSGF`, `SAGE` and `MSGF_DB_INDEXING` modules, the `test_lfq_sage` profile and the engine-specific parameters `--sage_processes` and `--protocol` were removed; both parameters, and `--search_engines msgf`/`sage`, now stop the pipeline at startup. Because ProSE cannot be combined with other engines, quantms no longer combines search engines, and the multi-engine merging paths of the PSM rescoring step were removed. Comet no longer switches to MS-GF+ cleavage rules (`Trypsin/P` etc.), which it did when combined with MS-GF+.
+- **ConsensusID combination settings**: OpenMS removed ConsensusID (OpenMS/OpenMS#10619). quantms no longer runs ConsensusID (the module and its `--consensusid_algorithm`, `--min_consensus_support`, `--consensusid_considered_top_hits` and `--consensusid_debug` parameters were already dropped from the schema). These retired parameters now stop the pipeline with an explicit error instead of an unrecognised-parameter warning. Search engines are no longer combined (see the removal of MS-GF+ and Sage below).
 
 ### `Fixed`
 
@@ -24,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bumped `pmultiqc` to `0.0.47`.
 - Bumped `qpx` to `1.1.5` via the shared `bigbio/qpx/openmsconsensus` nf-module (protein-properties batched rewrite for the pyarrow 2 GB crash on large TMT, bigbio/qpx#338, plus the OpenMS run/identity recovery fixes). The MuData view is now written by `qpxc convert` itself and no longer rebuilt by the module.
+- OpenMS tools image pinned to the official OpenMS nightly of 2026-12-03 (OpenMS develop 414eb811, version `3.7.0-pre-HEAD-2026-12-02`; includes ProSE native `.idparquet` `-out` OpenMS/OpenMS#10450, ProSE FDR/output consistency OpenMS/OpenMS#10714 and #10745, ProSE `-Search:rescore` OpenMS/OpenMS#10578, ONNX Runtime 1.30.0 and PeptDeep models OpenMS/OpenMS#10462 and #9975, SDK-free Bruker calibration OpenMS/OpenMS#10469, vendor files readable through symlinks, ProteomicsLFQ checkpoint fixes, no Bruker SDK): Docker `ghcr.io/bigbio/openms-tools-thirdparty:2026.12.03`, a bigbio retag of `ghcr.io/openms/openms-tools-thirdparty@sha256:48ef83bd…` (amd64 `885e94af…`, arm64 `fb7cbe6a…`; bigbio/quantms-containers#33), and SIF `oras://ghcr.io/bigbio/openms-tools-thirdparty-sif:2026.12.03` (same SIF file as `oras://ghcr.io/openms/openms-tools-thirdparty-sif@sha256:56ee1ebf…`). Compared with the previous pin (develop f940a46542), ProSE now measures the mass tolerances by default (`-Search:calibration:enabled`; the configured tolerances are upper bounds) and recalibrates m/z from the calibration pass OpenMS/OpenMS#10804 and #10805, uses the re-vendored Percolator with the Newton solver OpenMS/OpenMS#10931, and ProteomicsLFQ passes only RT-sorted MS1 spectra to feature finding OpenMS/OpenMS#10933.
 
 ## [1.9.0] bigbio/quantms - [06/08/2026] - [Cambridge]
 

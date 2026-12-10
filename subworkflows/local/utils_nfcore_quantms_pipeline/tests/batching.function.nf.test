@@ -1,0 +1,406 @@
+nextflow_function {
+
+    name "Test batching functions"
+    script "../main.nf"
+    tag "subworkflows"
+    tag "utils_nfcore_quantms_pipeline"
+    tag "batching"
+
+    test("batchControl: unset parameters give the defaults") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [:]
+                input[1] = 'prose_batch_size'
+                input[2] = 'prose_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [size: null, count: null] }
+            )
+        }
+    }
+
+    test("batchControl: a batch size") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [prose_batch_size: 4]
+                input[1] = 'prose_batch_size'
+                input[2] = 'prose_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [size: 4, count: null] }
+            )
+        }
+    }
+
+    test("batchControl: a batch count") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batches: 8]
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [size: null, count: 8] }
+            )
+        }
+    }
+
+    test("batchControl: size and count together are rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [prose_batch_size: 4, prose_batches: 2]
+                input[1] = 'prose_batch_size'
+                input[2] = 'prose_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('mutually exclusive') } }
+            )
+        }
+    }
+
+    test("batchControl: zero is rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [prose_batch_size: 0]
+                input[1] = 'prose_batch_size'
+                input[2] = 'prose_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("batchControl: negative values are rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batches: -2]
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("batchControl: fractions are rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [prose_batches: 2.5]
+                input[1] = 'prose_batch_size'
+                input[2] = 'prose_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("batchControl: a flag without a value (boolean) is rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batch_size: true]
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("partitionIntoBatches: default is one batch") {
+        function "partitionIntoBatches"
+        when {
+            function {
+                """
+                input[0] = [1, 2, 3, 4, 5]
+                input[1] = null
+                input[2] = null
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [[1, 2, 3, 4, 5]] }
+            )
+        }
+    }
+
+    test("partitionIntoBatches: uneven batch size") {
+        function "partitionIntoBatches"
+        when {
+            function {
+                """
+                input[0] = [1, 2, 3, 4, 5]
+                input[1] = 2
+                input[2] = null
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [[1, 2], [3, 4], [5]] }
+            )
+        }
+    }
+
+    test("partitionIntoBatches: balanced batch count") {
+        function "partitionIntoBatches"
+        when {
+            function {
+                """
+                input[0] = [1, 2, 3, 4, 5, 6, 7]
+                input[1] = null
+                input[2] = 3
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [[1, 2, 3], [4, 5], [6, 7]] }
+            )
+        }
+    }
+
+    test("partitionIntoBatches: count larger than the number of items") {
+        function "partitionIntoBatches"
+        when {
+            function {
+                """
+                input[0] = [1, 2, 3]
+                input[1] = null
+                input[2] = 8
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [[1], [2], [3]] }
+            )
+        }
+    }
+
+    test("searchBatches: one batch per search-settings group, runs sorted, metadata aligned") {
+        function "searchBatches"
+        when {
+            function {
+                """
+                def run = { id, enzyme -> [[mzml_id: id, enzyme: enzyme], file("/data/\${id}.raw"), file("/ids/\${id}.idXML")] }
+                input[0] = [run('c', 'Trypsin'), run('x', 'Lys-C'), run('a', 'Trypsin'), run('b', 'Trypsin')]
+                input[1] = { meta -> [enzyme: meta.enzyme] }
+                input[2] = null
+                input[3] = null
+                """
+            }
+        }
+        then {
+            def r = function.result
+            assertAll(
+                { assert function.success },
+                { assert r.size() == 2 },
+                // groups ordered by key: [enzyme:Lys-C] before [enzyme:Trypsin]
+                { assert r[0][0] == 'x' },
+                { assert r[0][1].collect { m -> m.mzml_id } == ['x'] },
+                { assert r[1][0] == 'a_and_2_more' },
+                { assert r[1][1].collect { m -> m.mzml_id } == ['a', 'b', 'c'] },
+                { assert r[1][2].collect { f -> new File(f.toString()).name } == ['a.raw', 'b.raw', 'c.raw'] },
+                { assert r[1][3].collect { f -> new File(f.toString()).name } == ['a.idXML', 'b.idXML', 'c.idXML'] }
+            )
+        }
+    }
+
+    test("searchBatches: batch size and count apply per group") {
+        function "searchBatches"
+        when {
+            function {
+                """
+                def run = { id, tol -> [[mzml_id: id, precursormasstolerance: tol], file("/data/\${id}.mzML")] }
+                input[0] = ['r1', 'r2', 'r3', 'r4', 'r5'].collect { id -> run(id, 10) } + [run('s1', 20)]
+                input[1] = { meta -> [precursor_tolerance: meta.precursormasstolerance.toString()] }
+                input[2] = null
+                input[3] = 2
+                """
+            }
+        }
+        then {
+            def r = function.result
+            assertAll(
+                { assert function.success },
+                { assert r.collect { b -> b[1].collect { m -> m.mzml_id } } == [['r1', 'r2', 'r3'], ['r4', 'r5'], ['s1']] },
+                { assert r.collect { b -> b[0] } == ['r1_and_2_more', 'r4_and_1_more', 's1'] }
+            )
+        }
+    }
+
+    test("searchBatches: duplicated run identifiers are rejected") {
+        function "searchBatches"
+        when {
+            function {
+                """
+                input[0] = [[[mzml_id: 'a'], file('/x/a.mzML')], [[mzml_id: 'a'], file('/y/a.mzML')]]
+                input[1] = { meta -> 'all' }
+                input[2] = null
+                input[3] = null
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('duplicated run identifiers') } }
+            )
+        }
+    }
+
+    test("searchBatches: equal file name stems in one batch are rejected") {
+        function "searchBatches"
+        when {
+            function {
+                """
+                input[0] = [[[mzml_id: 'a1'], file('/x/a.mzML')], [[mzml_id: 'a2'], file('/y/a.raw')]]
+                input[1] = { meta -> 'all' }
+                input[2] = null
+                input[3] = null
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('same file name stem') } }
+            )
+        }
+    }
+
+    test("searchBatches: run files given as path strings (--root_folder)") {
+        function "searchBatches"
+        when {
+            function {
+                """
+                input[0] = [[[mzml_id: 'b'], '/data/b.raw'], [[mzml_id: 'a'], '/data/a.d']]
+                input[1] = { meta -> 'all' }
+                input[2] = null
+                input[3] = null
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [['a_and_1_more', [[mzml_id: 'a'], [mzml_id: 'b']], ['/data/a.d', '/data/b.raw']]] }
+            )
+        }
+    }
+
+    test("fileStem: Paths, path strings and URIs") {
+        function "fileStem"
+        when {
+            function {
+                """
+                input[0] = 'https://ftp.pride.ebi.ac.uk/x/run.1.raw'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == 'run.1' }
+            )
+        }
+    }
+
+    test("unbatchByStem: outputs are mapped back to their runs") {
+        function "unbatchByStem"
+        when {
+            function {
+                """
+                input[0] = [[mzml_id: 'a'], [mzml_id: 'b']]
+                input[1] = ['a', 'b']
+                input[2] = [file('/w/b_prose.idparquet'), file('/w/a_prose.idparquet')]
+                input[3] = '_prose.idparquet'
+                """
+            }
+        }
+        then {
+            def r = function.result
+            assertAll(
+                { assert function.success },
+                { assert r.collect { m, f -> [m.mzml_id, new File(f.toString()).name] } == [['a', 'a_prose.idparquet'], ['b', 'b_prose.idparquet']] }
+            )
+        }
+    }
+
+    test("unbatchByStem: a missing output is an error") {
+        function "unbatchByStem"
+        when {
+            function {
+                """
+                input[0] = [[mzml_id: 'a'], [mzml_id: 'b']]
+                input[1] = ['a', 'b']
+                input[2] = [file('/w/a_prose.idparquet'), file('/w/c_prose.idparquet')]
+                input[3] = '_prose.idparquet'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains("no output 'b_prose.idparquet'") } }
+            )
+        }
+    }
+}
