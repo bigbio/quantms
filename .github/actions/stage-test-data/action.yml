@@ -1,0 +1,73 @@
+name: Stage test data
+description: >-
+  Download the spectra files listed in a test profile's SDRF into a cached local folder and set
+  TEST_DATA_ARGS so the pipeline reads them with --root_folder instead of staging them from PRIDE.
+inputs:
+  test_profile:
+    description: Test profile in conf/tests whose input SDRF lists the files
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Resolve the test SDRF
+      id: resolve
+      shell: bash
+      run: |
+        sdrf=$(sed -nE "s/^\s*input\s*=\s*'([^']+)'.*/\1/p" "conf/tests/${{ inputs.test_profile }}.config")
+        echo "sdrf=$sdrf" >> "$GITHUB_OUTPUT"
+        echo "key=test-data-$(printf '%s' "$sdrf" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cached test data
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/test-data
+        key: ${{ steps.resolve.outputs.key }}
+
+    - name: Download test data
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        SDRF: ${{ steps.resolve.outputs.sdrf }}
+        DEST: ${{ runner.temp }}/test-data
+      run: |
+        set -euo pipefail
+        mkdir -p "$DEST"
+        curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/test.sdrf.tsv" "$SDRF"
+        # PRIDE intermittently refuses connections and cuts long transfers, so each file is
+        # fetched in a loop where every new curl call resumes from the bytes already on disk.
+        # A transfer that stays below 1 KB/s for a minute is dropped and resumed as well.
+        # Single runners can be refused for several minutes, so the loop only gives up after
+        # twenty minutes without any new bytes.
+        awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) { h = tolower($i); if (h == "comment[data file]") f = i; if (h == "comment[file uri]") u = i }; next } { print $f "\t" $u }' \
+          "$RUNNER_TEMP/test.sdrf.tsv" | sort -u |
+          while IFS=$'\t' read -r name uri; do
+            size=0
+            last_progress=$SECONDS
+            until curl -fsSL --connect-timeout 30 --speed-limit 1024 --speed-time 60 -C - -o "$DEST/$name" "$uri"; do
+              current=$(stat -c %s "$DEST/$name" 2>/dev/null || echo 0)
+              if [ "$current" -gt "$size" ]; then
+                size=$current
+                last_progress=$SECONDS
+              fi
+              if [ $((SECONDS - last_progress)) -ge 1200 ]; then
+                echo "::error::Could not download $uri"
+                exit 1
+              fi
+              echo "::warning::Download of $name stopped at $size bytes; resuming"
+              sleep 30
+            done
+          done
+        ls -l "$DEST"
+
+    - name: Point the pipeline at the local files
+      shell: bash
+      env:
+        DEST: ${{ runner.temp }}/test-data
+      run: |
+        first=$(ls "$DEST" | head -1)
+        case "$first" in
+          *.d.zip) type=d.zip ;;
+          *) type=${first##*.} ;;
+        esac
+        echo "TEST_DATA_ARGS=--root_folder $DEST --local_input_type $type" >> "$GITHUB_ENV"
