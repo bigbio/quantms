@@ -33,7 +33,7 @@ nextflow_workflow {
                     }
                 } else {
                     assert workflow.failed
-                    assert workflow.stdout.join('\n').toLowerCase().contains('join')
+                    assert (workflow.stdout + workflow.stderr).join('\n').toLowerCase().contains('join')
                 }
             }
         }

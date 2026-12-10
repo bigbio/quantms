@@ -80,7 +80,7 @@ nextflow_function {
             then {
                 if (example.error) {
                     assert function.failed
-                    assert function.stdout.any { it.contains(example.error) }
+                    assert (function.stdout + function.stderr).any { it.contains(example.error) }
                 } else {
                     assert function.success
                     assert function.result[0].fixedmodifications == (example.fixed?.trim() ?: '')
