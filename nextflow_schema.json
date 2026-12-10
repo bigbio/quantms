@@ -636,7 +636,7 @@
                 "ms2features_generators": {
                     "type": "string",
                     "description": "Feature generators for MS2-based rescoring. Comma-separated list of tools to use.",
-                    "help_text": "Available generators: 'deeplc' (retention time prediction, always recommended), 'alphapeptdeep' (MS2 prediction, supports both Da and ppm), 'ms2pip' (MS2 prediction, supports both Da and ppm with MS2PIP 4.2 in the default quantms-rescoring 0.0.25 container). Order matters: deeplc should be first. Examples: 'deeplc,alphapeptdeep' (default), 'deeplc,ms2pip', 'deeplc' (only retention time).",
+                    "help_text": "Available generators: 'deeplc' (retention time prediction, always recommended), 'alphapeptdeep' (MS2 prediction, supports both Da and ppm), 'ms2pip' (MS2 prediction, supports both Da and ppm with MS2PIP 4.2 in the default quantms-rescoring 0.0.26 container). Order matters: deeplc should be first. Examples: 'deeplc,alphapeptdeep' (default), 'deeplc,ms2pip', 'deeplc' (only retention time).",
                     "fa_icon": "fas fa-font",
                     "default": "deeplc,alphapeptdeep"
                 },
