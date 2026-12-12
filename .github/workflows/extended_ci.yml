@@ -120,7 +120,9 @@ jobs:
     name: Singularity Tests
     needs: test-docker
     if: ${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'bigbio/quantms') }}
-    runs-on: ubuntu-latest
+    # singularity-ce 4.0.0 (installed below from source) does not compile with C23,
+    # the default of the compiler on ubuntu-26.04, which ubuntu-latest now points to.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

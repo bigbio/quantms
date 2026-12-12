@@ -3,8 +3,8 @@ process MSRESCORE_FINE_TUNING {
     label 'process_high'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'oras://ghcr.io/bigbio/quantms-rescoring-sif:0.0.24' :
-        'ghcr.io/bigbio/quantms-rescoring:0.0.24' }"
+        'oras://ghcr.io/bigbio/quantms-rescoring-sif:0.0.26' :
+        'ghcr.io/bigbio/quantms-rescoring:0.0.26' }"
 
     input:
     tuple val(meta), path(idparquet), path(mzml), path(ms2_model_dir)
@@ -25,7 +25,7 @@ process MSRESCORE_FINE_TUNING {
     def ms2_tolerance = null
     def ms2_tolerance_unit = null
 
-    // ms2pip only supports Da unit, but alphapeptdeep supports both Da and ppm
+    // AlphaPeptDeep fine-tuning uses the SDRF tolerance value and unit directly.
     ms2_tolerance = meta[0]['fragmentmasstolerance']
     ms2_tolerance_unit = meta[0]['fragmentmasstoleranceunit']
 

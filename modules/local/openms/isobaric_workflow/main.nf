@@ -56,6 +56,7 @@ process ISOBARIC_WORKFLOW {
         -proteinFDR ${params.protein_level_fdr_cutoff} \\
         -picked_fdr ${params.picked_fdr} \\
         -picked_decoy_string ${params.decoy_string} \\
+        -picked_decoy_prefix ${params.decoy_string_position} \\
         -extraction:min_precursor_purity ${params.min_precursor_purity} \\
         -extraction:precursor_isotope_deviation ${params.precursor_isotope_deviation} \\
         -extraction:min_reporter_intensity ${params.min_reporter_intensity} \\

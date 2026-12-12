@@ -12,13 +12,14 @@
                     },
                     "pmultiqc": {
                         "branch": "main",
-                        "git_sha": "7cd54b39383fed0257b916e1060608b7ef322023",
+                        "git_sha": "ba5a72ac04299d5c171e9fec6faaa6da828f4c48",
                         "installed_by": ["modules"]
                     },
                     "qpx/openmsconsensus": {
                         "branch": "main",
                         "git_sha": "fb168b3129d47a7c6a31b9e174799ac6d6d510c3",
-                        "installed_by": ["modules"]
+                        "installed_by": ["modules"],
+                        "patch": "modules/bigbio/qpx/openmsconsensus/qpx-openmsconsensus.diff"
                     },
                     "thermorawfileparser": {
                         "branch": "main",
