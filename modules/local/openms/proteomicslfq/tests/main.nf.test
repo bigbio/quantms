@@ -1,0 +1,52 @@
+nextflow_function {
+
+    name "ProteomicsLFQ keeps each run's spectra and identification files paired"
+    script "../main.nf"
+    function "sort_lfq_runs"
+    tag "proteomicslfq"
+
+    [
+        [
+            name: 'run names that are prefixes of each other stay paired',
+            // paired, in arbitrary order; sorted separately, run1.mzML would get run10's identifications
+            runs: ['run10', 'run1', 'run200', 'run100', 'run2', 'run20'],
+            expected: ['run1', 'run10', 'run100', 'run2', 'run20', 'run200']
+        ],
+        [
+            name: 'a single run is accepted as a file instead of a list',
+            runs: 'run1',
+            expected: ['run1']
+        ],
+        [
+            name: 'a missing identification file fails instead of shifting the pairs',
+            runs: ['run1', 'run2'],
+            ids: ['run1'],
+            error: 'needs one identification file per spectra file'
+        ]
+    ].each { example ->
+        test(example.name) {
+            when {
+                function {
+                    def toFiles = { runs, suffix ->
+                        runs instanceof List ? '[' + runs.collect { "file('${it}${suffix}')" }.join(', ') + ']' : "file('${runs}${suffix}')"
+                    }
+                    """
+                    input[0] = ${toFiles(example.runs, '.mzML')}
+                    input[1] = ${toFiles(example.ids ?: example.runs, '_comet_perc.idparquet')}
+                    """
+                }
+            }
+            then {
+                if (example.error) {
+                    assert function.failed
+                    assert function.stdout.any { it.contains(example.error) }
+                } else {
+                    assert function.success
+                    def names = { files -> files.collect { new File(it.toString()).name } }
+                    assert names(function.result[0]) == example.expected.collect { it + '.mzML' }
+                    assert names(function.result[1]) == example.expected.collect { it + '_comet_perc.idparquet' }
+                }
+            }
+        }
+    }
+}
