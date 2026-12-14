@@ -1,3 +1,18 @@
+// Keep each run's identification file with its spectra file, and order the runs by spectra file name.
+// The two lists arrive paired: entry i of both belongs to the same run. Sorting each list by its own
+// file names broke that pairing when one run name is a prefix of another (run1.mzML sorts before
+// run10.mzML, but run10_*.idparquet before run1_*.idparquet), and ProteomicsLFQ pairs -in and -ids
+// by position, so run1 was quantified with the identifications of run10.
+def sort_lfq_runs(mzmls, id_files) {
+    def spectra = mzmls instanceof Collection ? mzmls as List : [mzmls]
+    def identifications = id_files instanceof Collection ? id_files as List : [id_files]
+    if (spectra.size() != identifications.size()) {
+        error "PROTEOMICSLFQ needs one identification file per spectra file, got ${spectra.size()} spectra files and ${identifications.size()} identification files"
+    }
+    def runs = [spectra, identifications].transpose().sort { a, b -> a[0].name <=> b[0].name }
+    return [runs.collect { run -> run[0] }, runs.collect { run -> run[1] }]
+}
+
 process PROTEOMICSLFQ {
     tag "${expdes.baseName}"
     label 'process_high'
@@ -28,8 +43,7 @@ process PROTEOMICSLFQ {
     def args = task.ext.args ?: ''
     def msstats_present = params.quantification_method == "feature_intensity" ? "-out_msstats ${expdes.baseName}_msstats_in.csv" : ""
     def decoys_present = params.quantify_decoys ? '-PeptideQuantification:quantify_decoys' : ''
-    def mzml_sorted = mzmls.collect().sort{ a, b -> a.name <=> b.name}
-    def id_sorted = id_files.collect().sort{ a, b -> a.name <=> b.name}
+    def (mzml_sorted, id_sorted) = sort_lfq_runs(mzmls, id_files)
     def feature_with_id_min_score =  "-feature_with_id_min_score ${params.feature_with_id_min_score}"
     def feature_without_id_min_score = params.targeted_only == false ? "-feature_without_id_min_score ${params.feature_without_id_min_score}" : ""
 
