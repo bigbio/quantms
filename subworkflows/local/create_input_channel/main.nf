@@ -105,8 +105,7 @@ def create_meta_channel(LinkedHashMap row, enzymes, files, wrapper) {
     // Validate required SDRF columns - these parameters are exclusively read from SDRF (no command-line override)
     def requiredColumns = [
         'Label': row.Label,
-        'Enzyme': row.Enzyme,
-        'FixedModifications': row.FixedModifications
+        'Enzyme': row.Enzyme
     ]
 
     def missingColumns = []
@@ -122,9 +121,9 @@ def create_meta_channel(LinkedHashMap row, enzymes, files, wrapper) {
         exit(1)
     }
 
-    // Set values from SDRF (required columns)
+    // An empty fixed-modification set must remain an empty string for the search adapters.
     meta.labelling_type = row.Label
-    meta.fixedmodifications = row.FixedModifications
+    meta.fixedmodifications = row.FixedModifications?.toString()?.trim() ?: ''
     meta.enzyme = row.Enzyme
 
     // Set tolerance values: use SDRF if available, otherwise fall back to params
@@ -182,6 +181,7 @@ def create_meta_channel(LinkedHashMap row, enzymes, files, wrapper) {
     } else {
         meta.variablemodifications = params.variable_mods
     }
+    meta.variablemodifications = meta.variablemodifications?.toString()?.trim() ?: ''
 
     enzymes += row.Enzyme
     if (enzymes.size() > 1) {

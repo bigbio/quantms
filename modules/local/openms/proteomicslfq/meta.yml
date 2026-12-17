@@ -21,7 +21,11 @@ input:
       pattern: "*.idparquet"
   - expdes:
       type: file
-      description: An experimental design file
+      description: An experimental design file (of one LFQ group when --lfq_group_by is set)
+      pattern: "*.tsv"
+  - sdrf:
+      type: file
+      description: The SDRF of the runs (of one LFQ group when --lfq_group_by is set), passed on with the consensusXML
       pattern: "*.tsv"
   - fasta:
       type: file
@@ -39,7 +43,7 @@ input:
 output:
   - out_consensusXML:
       type: file
-      description: ConsensusXML file for visualization and further processing in OpenMS.
+      description: ConsensusXML file for visualization and further processing in OpenMS, with the SDRF of its runs.
       pattern: "*.consensusXML"
   - out_msstats:
       type: file

@@ -14,6 +14,9 @@ tools:
       homepage: https://abibuilder.cs.uni-tuebingen.de/archive/openms/Documentation/release/latest/html/UTILS_ProteomicsLFQ.html
       documentation: https://abibuilder.cs.uni-tuebingen.de/archive/openms/Documentation/release/latest/html/UTILS_ProteomicsLFQ.html
 input:
+  - group_id:
+      type: string
+      description: LFQ group of the batch (see --lfq_group_by), or 'all' when the runs are not grouped
   - batch_id:
       type: string
       description: Identifier of the batch of runs
@@ -30,7 +33,7 @@ input:
       pattern: "*.idparquet"
   - expdes:
       type: file
-      description: The experimental design of the whole experiment
+      description: The experimental design of the group (of the whole experiment when the runs are not grouped)
       pattern: "*.tsv"
   - fasta:
       type: file
@@ -42,7 +45,7 @@ input:
 output:
   - checkpoint:
       type: directory
-      description: Feature checkpoints, one per run of the batch
+      description: Group id, batch id and the feature checkpoints, one per run of the batch
       pattern: "*.featureParquet"
   - log:
       type: file

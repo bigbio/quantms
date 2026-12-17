@@ -7,16 +7,15 @@ process PROTEOMICSLFQ_DETECT {
         'oras://ghcr.io/bigbio/openms-tools-thirdparty-sif:2026.12.03' :
         'ghcr.io/bigbio/openms-tools-thirdparty:2026.12.03' }"
 
-    // Feature detection for an ordered batch of runs (one run by default): ProteomicsLFQ restricts the
-    // design to the given runs and writes one feature checkpoint per run.
+    // Feature detection for an ordered batch of runs (one run by default) of one LFQ group: ProteomicsLFQ
+    // restricts the group's design to the given runs and writes one feature checkpoint per run.
     input:
-    tuple val(batch_id), val(metas), path(ms_files, arity: '1..*'), path(id_files, arity: '1..*')
-    path(expdes)
+    tuple val(group_id), val(batch_id), val(metas), path(ms_files, arity: '1..*'), path(id_files, arity: '1..*'), path(expdes)
     path(fasta, stageAs: 'database/*')
     val(feature_args)
 
     output:
-    tuple val(batch_id), path("feature_checkpoints/*.featureParquet", arity: '1..*'), emit: checkpoint
+    tuple val(group_id), val(batch_id), path("feature_checkpoints/*.featureParquet", arity: '1..*'), emit: checkpoint
     path "*.log", emit: log
     path "versions.yml", emit: versions
 
