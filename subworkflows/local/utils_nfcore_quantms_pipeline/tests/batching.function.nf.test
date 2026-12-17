@@ -356,7 +356,7 @@ nextflow_function {
             function {
                 """
                 def run = { id, enzyme -> [[mzml_id: id, enzyme: enzyme], file("/data/\${id}.raw"), file("/ids/\${id}.idXML")] }
-                input[0] = [run('c', 'Trypsin'), run('x', 'Lys-C'), run('a', 'Trypsin'), run('b', 'Trypsin')]
+                input[0] = [run.call('c', 'Trypsin'), run.call('x', 'Lys-C'), run.call('a', 'Trypsin'), run.call('b', 'Trypsin')]
                 input[1] = { meta -> [enzyme: meta.enzyme] }
                 input[2] = null
                 input[3] = null
@@ -385,7 +385,7 @@ nextflow_function {
             function {
                 """
                 def run = { id, tol -> [[mzml_id: id, precursormasstolerance: tol], file("/data/\${id}.mzML")] }
-                input[0] = ['r1', 'r2', 'r3', 'r4', 'r5'].collect { id -> run(id, 10) } + [run('s1', 20)]
+                input[0] = ['r1', 'r2', 'r3', 'r4', 'r5'].collect { id -> run.call(id, 10) } + [run.call('s1', 20)]
                 input[1] = { meta -> [precursor_tolerance: meta.precursormasstolerance.toString()] }
                 input[2] = null
                 input[3] = 2
