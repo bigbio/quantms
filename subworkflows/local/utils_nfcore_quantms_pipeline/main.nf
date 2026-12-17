@@ -107,19 +107,25 @@ def validateInputParameters() {
 }
 
 //
-// A positive integer parameter, or null if unset. A flag given without a value (true), fractions and
-// strings are rejected, not coerced.
+// A positive integer parameter, or null if unset. Command-line values arrive as strings ('--x 2' gives '2'),
+// so a string of decimal digits is accepted as well. A flag given without a value (true), fractions, other
+// strings and values beyond the Integer range are rejected, not coerced.
 //
 def positiveIntegerParam(Map p, String name) {
     def v = p[name]
     if (v == null) {
         return null
     }
-    def integral = (v instanceof Integer || v instanceof Long || v instanceof BigInteger)
-    if (!integral || v <= 0) {
+    def value = null
+    if (v instanceof Integer || v instanceof Long || v instanceof BigInteger) {
+        value = v as BigInteger
+    } else if (v instanceof CharSequence && v.toString().trim() ==~ /\+?[0-9]+/) {
+        value = new BigInteger(v.toString().trim().replaceFirst(/^\+/, ''))
+    }
+    if (value == null || value <= 0 || value > Integer.MAX_VALUE) {
         error("`--${name}` must be a positive integer (got '${v}').")
     }
-    return v as Integer
+    return value as Integer
 }
 
 //

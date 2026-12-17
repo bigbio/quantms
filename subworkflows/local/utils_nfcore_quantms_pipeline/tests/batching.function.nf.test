@@ -158,6 +158,122 @@ nextflow_function {
         }
     }
 
+    test("batchControl: a command-line batch size (string) is accepted") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batch_size: '2']
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [size: 2, count: null] },
+                { assert function.result.values().every { v -> v == null || v instanceof Integer } }
+            )
+        }
+    }
+
+    test("batchControl: a command-line batch count (string) is accepted") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batches: ' 3 ']
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [size: null, count: 3] },
+                { assert function.result.values().every { v -> v == null || v instanceof Integer } }
+            )
+        }
+    }
+
+    test("batchControl: a command-line fraction (string) is rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batch_size: '2.5']
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("batchControl: a command-line zero (string) is rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batches: '0']
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("batchControl: a non-numeric string is rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batch_size: 'four']
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
+    test("batchControl: a value beyond the Integer range is rejected") {
+        function "batchControl"
+        when {
+            function {
+                """
+                input[0] = [lfq_feature_batch_size: '3000000000']
+                input[1] = 'lfq_feature_batch_size'
+                input[2] = 'lfq_feature_batches'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains('must be a positive integer') } }
+            )
+        }
+    }
+
     test("partitionIntoBatches: default is one batch") {
         function "partitionIntoBatches"
         when {
