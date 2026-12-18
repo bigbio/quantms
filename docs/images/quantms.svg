@@ -588,7 +588,7 @@
 	</g>
 	<text transform="matrix(1.0036 0 0 1.0036 146.8228 354.4135)" class="st3 st18 st36">raw</text>
 </g>
-<text transform="matrix(1 0 0 1 318.8833 491.4768)" class="st37 st38">MS-GF+, SAGE, Comet</text>
+<text transform="matrix(1 0 0 1 364.7943 491.4768)" class="st37 st38">ProSE, Comet</text>
 <text transform="matrix(1 0 0 1 277.3819 518.9767)" class="st37 st38">Percolator, quantms-rescoring </text>
 <text transform="matrix(1 0 0 1 285.4135 706.2894)" class="st37 st38">proteomicsLFQ | isobaric workflow</text>
 <text transform="matrix(1 0 0 1 299.2934 739.668)" class="st37 st39">inference,mbr,quantification</text>

@@ -42,6 +42,16 @@
 
   > Röst HL., Sachsenberg T., Aiche S., Bielow C., Weisser H., Aicheler F., Andreotti S., Ehrlich HC., Gutenbrunner P., Kenar E., Liang X., Nahnsen S., Nilse L., Pfeuffer J., Rosenberger G., Rurik M., Schmitt U., Veit J., Walzer M., Wojnar D., Wolski WE., Schilling O., Choudhary JS, Malmström L., Aebersold R., Reinert K., Kohlbacher O. (2016). OpenMS: a flexible open-source software platform for mass spectrometry data analysis. Nature methods, 13(9), 741–748. doi: 10.1038/nmeth.3959. PubMed PMID: 27575624; PubMed Central PMCID: PMC5617107.
 
+  > ProSE (search engine), ProteomicsLFQ, IsobaricWorkflow and PercolatorAdapter are part of OpenMS; please cite OpenMS for them.
+
+- [AlphaPeptDeep](https://doi.org/10.1038/s41467-022-34904-3)
+
+  > Zeng WF, Zhou XX, Willems S, et al. AlphaPeptDeep: a modular deep learning framework to predict peptide properties for proteomics. Nat Commun. 2022;13(1):7238. doi: 10.1038/s41467-022-34904-3
+
+- [ONNX Runtime](https://onnxruntime.ai)
+
+- [OpenTIMS](https://github.com/michalsta/opentims)
+
 - [MSstats](https://www.ncbi.nlm.nih.gov/pubmed/24794931/)
 
   > Choi M., Chang CY., Clough T., Broudy D., Killeen T., MacLean B., Vitek O. (2014). MSstats: an R package for statistical analysis of quantitative mass spectrometry-based proteomic experiments. Bioinformatics (Oxford, England), 30(17), 2524–2526. doi: 10.1093/bioinformatics/btu305. PubMed PMID: 24794931.
@@ -49,14 +59,6 @@
 - [Comet](https://www.ncbi.nlm.nih.gov/pubmed/23148064/)
 
   > Eng JK., Jahan TA., Hoopmann MR. (2013). Comet: an open-source MS/MS sequence database search tool. Proteomics, 13(1), 22–24. doi: 10.1002/pmic.201200439. PubMed PMID: 23148064
-
-- [MS-GF+](https://www.ncbi.nlm.nih.gov/pubmed/25358478/)
-
-  > Kim S., Pevzner PA. (2014). MS-GF+ makes progress towards a universal database search tool for proteomics. Nature communications, 5, 5277. doi: 10.1038/ncomms6277. PubMed PMID: 25358478; PubMed Central PMCID: PMC5036525
-
-- [Sage](https://pubmed.ncbi.nlm.nih.gov/37819886/)
-
-  > Lazear MR. Sage: An Open-Source Tool for Fast Proteomics Searching and Quantification at Scale. J Proteome Res. 2023 Oct 11. doi: 10.1021/acs.jproteome.3c00486. Epub ahead of print. PMID: 37819886.
 
 - [Epifany](https://pubmed.ncbi.nlm.nih.gov/31975601/)
 

@@ -1,16 +1,14 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 name: "peptide_database_search"
-description: Subworkflow for peptide database searching using various search engines
+description: Subworkflow for peptide database searching with ProSE or Comet
 keywords:
   - peptide
   - database
   - search
   - proteomics
 components:
-  - msgf/db/indexing
-  - msgf
   - comet
-  - sage
+  - prose
 input:
   - ch_input:
       type: file

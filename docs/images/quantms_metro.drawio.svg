@@ -43,8 +43,6 @@
 	.st35{letter-spacing:33.3;}
 	.st36{font-size:10.0751px;}
 </style>
-<path id="path168" pointer-events="stroke" class="st0" d="M452.6,147.5l246.6,21.2"/>
-<path id="path166" pointer-events="stroke" class="st1" d="M654.5,157.5c-14.2,0.1-60-27.7-197.6-27.7"/>
 <g id="g107">
 	<path id="path16_1_" pointer-events="stroke" class="st1" d="M702,154.3h170"/>
 	<path id="path17_2_" pointer-events="stroke" class="st0" d="M702,169.2l44.8,0.1l125.2-0.1"/>
@@ -86,8 +84,8 @@
 		c-31,0.5-59.8,2.1-103,0 M507.5,218.4c-39.6,1.3-81.9,0-103,0 M404.5,218.4c0.2-68.9,0.1-127.7,0-169.5 M404.5,218.4
 		c1.7-50.1,0.7-97.9,0-169.5"/>
 	<g id="g6" transform="translate(-0.5 -0.5)">
-		<text id="text5" transform="matrix(0.932 0 0 1 409.1846 21.2311)" class="st5 st6">Search engines</text>
-		<text id="text6" transform="matrix(0.932 0 0 1 419.8096 35.609)" class="st5 st6">(at least one)</text>
+		<text id="text5" transform="matrix(0.932 0 0 1 411.3556 21.2311)" class="st5 st6">Search engine</text>
+		<text id="text6" transform="matrix(0.932 0 0 1 431.6236 35.609)" class="st5 st6">(one of)</text>
 		<polygon id="polygon6" class="st2" points="459.9,43.2 454.8,43.2 454.8,43.2 		"/>
 	</g>
 	<path id="path6" pointer-events="stroke" class="st1" d="M165.4,295.5l104.1-0.9c6.7,0,10.7-3.5,12-10.6l23.9-123.8
@@ -196,7 +194,7 @@
 	<path id="path77" pointer-events="none" class="st1" d="M1004.5,106.8h29.1c6.7,0,10-3.5,10-10.7V65.9c0-7.2,3.3-10.7,10-10.7
 		h174.8"/>
 	<g id="g78" transform="translate(-0.5 -0.5)">
-		<text transform="matrix(0.8952 0 0 1 945.6113 369.4816)" class="st17 st6">bigbio/quantms v1.8</text>
+		<text transform="matrix(0.8952 0 0 1 945.6113 369.4816)" class="st17 st6">bigbio/quantms v1.10</text>
 		<text transform="matrix(0.932 0 0 1 1040.7686 369.4816)" class="st17 st6 st18"> </text>
 		<text id="text78" transform="matrix(0.932 0 0 1 945.6113 408.2706)" class="st5 st6">Example analysis pathways</text>
 	</g>
@@ -210,20 +208,11 @@
 		<text id="text86" transform="matrix(0.932 0 0 1 155.2241 270.4376)" class="st5 st6">Add</text>
 		<text id="text87" transform="matrix(0.932 0 0 1 146.9238 285.8883)" class="st5 st6">decoys</text>
 	</g>
-	<path id="path87" pointer-events="none" class="st1" d="M1004.5,106.8h30c6.7,0,10,3.6,10,10.7v15.8c0,7.2,3.3,10.7,10,10.7
-		l173.9,0.1"/>
-	<path id="path88" pointer-events="none" class="st7" d="M1068.7,269.9V172c0-7.2,3.3-10.7,10-10.7l149.6,0.1"/>
-	<path id="path89" pointer-events="none" class="st0" d="M1067.9,274.9V171.6c0-6.9,3.3-10.3,10.1-10.3l150.3,0.1"/>
 	<path id="path91" pointer-events="none" class="st8" d="M1027.5,116.5h-46c-5,0-9-4.3-9-9.7l0,0c0-5.4,4-9.7,9-9.7h46
 		c5,0,9,4.3,9,9.7l0,0C1036.5,112.2,1032.5,116.5,1027.5,116.5z"/>
 	<g id="g92" transform="translate(-0.5 -0.5)">
 		<text id="text91" transform="matrix(0.932 0 0 1 977.2686 75.8014)" class="st5 st6">Proteomics</text>
 		<text id="text92" transform="matrix(0.932 0 0 1 995.5684 91.2521)" class="st5 st6">LFQ</text>
-	</g>
-	<path id="path92" pointer-events="none" class="st8" d="M1228.4,169.2L1228.4,169.2c-5.5,0-9.9-4.7-9.9-10.6v-10.1
-		c0-5.9,4.4-10.6,9.9-10.6l0,0c5.5,0,9.9,4.7,9.9,10.6v10.1C1238.3,164.5,1233.8,169.2,1228.4,169.2z"/>
-	<g id="g93" transform="translate(-0.5 -0.5)">
-		<text id="text93" transform="matrix(0.932 0 0 1 1212.501 134.7096)" class="st5 st6">mzTab</text>
 	</g>
 	<g id="g96" transform="translate(-0.5 -0.5)">
 		<text id="text96" transform="matrix(0.932 0 0 1 1216.7256 45.6529)" class="st5 st6">qpx</text>
@@ -234,7 +223,7 @@
 		<text id="text98" transform="matrix(0.932 0 0 1 1211.499 226.985)" class="st5 st6">MSstats</text>
 	</g>
 	<g id="g103" transform="translate(-0.5 -0.5)">
-		<text id="text103" transform="matrix(0.932 0 0 1 436.084 64.1061)" class="st5 st6">MSGF+</text>
+		<text id="text103" transform="matrix(0.932 0 0 1 440.5060 64.1061)" class="st5 st6">ProSE</text>
 	</g>
 	<path id="path103" pointer-events="stroke" class="st0" d="M279.2,165.8l78.2-0.9c6.6-0.1,11.7-3,15.6-8.8l38.3-59
 		c3.8-5.8-1.4-3.2,5.2-3.4l37.3-0.3"/>
@@ -400,13 +389,6 @@
 								<clipPath id="SVGID_10_">
 									<use xlink:href="#SVGID_9_"  style="overflow:visible;"/>
 								</clipPath>
-								<g id="g139" transform="translate(-394 -198)" class="st31">
-									<path id="path137" class="st24" d="M1644.8,338.2h12.2l7.8,8.4v19h-20V338.2z"/>
-									<path id="path138" class="st25" d="M1643,351.9c0-0.8,0.6-1.4,1.3-1.4h21.2c0.7,0,1.3,0.6,1.3,1.4v5.6
-										c0,0.8-0.6,1.4-1.3,1.4h-21.2c-0.7,0-1.3-0.6-1.3-1.4V351.9z"/>
-									<text id="text138" transform="matrix(0.932 0 0 1 1646.1143 356.5905)" class="st11 st5 st32">mzTab</text>
-									<path id="path139" class="st25" d="M1657,352.5V345l7.8,7.5H1657z"/>
-								</g>
 							</g>
 						</g>
 					</g>
@@ -458,14 +440,6 @@
 <path id="path162" class="st3" d="M430.9,149.8c7.8-9.3,13.7-15.5,26.3-32.4"/>
 <path id="path163" class="st3" d="M419.8,127.1c7.8-9.3,13.7-15.5,26.3-32.4"/>
 <path id="path164" class="st3" d="M406.7,120.8c7.8-9.3,13.7-15.5,26.3-32.4"/>
-<path id="path165" pointer-events="stroke" class="st1" d="M355.7,153.5c8.8,0.1,48.5-16.7,76.3-22.8l44.8-0.4"/>
-<g id="g166" transform="translate(-0.5 -0.5)">
-	<text id="text165" transform="matrix(0.932 0 0 1 405.4688 119.257)" class="st5 st6 st35"> </text>
-	<text id="text166" transform="matrix(0.932 0 0 1 441.4434 119.257)" class="st5 st6">Sage</text>
-</g>
-<path id="path167" pointer-events="stroke" class="st0" d="M357.5,165.9l100.9-19.1"/>
-<path id="path169" pointer-events="all" class="st9" d="M481.8,154.3L481.8,154.3c-5.5,0-9.9-4.7-9.9-10.6v-10.1
-	c0-5.9,4.4-10.6,9.9-10.6l0,0c5.5,0,9.9,4.7,9.9,10.6v10.1C491.7,149.6,487.3,154.3,481.8,154.3z"/>
 <g id="g75512" transform="matrix(1,0,0,0.99644072,47.999999,-25.455682)">
 
 		<g id="g7296" transform="matrix(0.830789,0,0,0.83257119,1086.8209,1004.1008)" inkscape:export-filename="g6237.png" inkscape:export-xdpi="89" inkscape:export-ydpi="89">

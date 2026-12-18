@@ -1,0 +1,54 @@
+name: prose
+description: Identifies peptides in MS/MS spectra with the OpenMS fragment-index search engine ProSE, including in-process Percolator rescoring with PeptDeep (ONNX) predicted features.
+keywords:
+  - identification
+  - OpenMS
+  - prose
+  - percolator
+  - peptdeep
+tools:
+  - ProSE:
+      description: |
+        OpenMS fragment-index peptide search engine with integrated Percolator rescoring.
+      homepage: https://openms.de
+      documentation: https://abibuilder.cs.uni-tuebingen.de/archive/openms/Documentation/nightly/html/TOPP_ProSE.html
+input:
+  - batch_id:
+      type: string
+      description: Identifier of the batch of runs searched together (one fragment index per task)
+  - metas:
+      type: list
+      description: Run records (Groovy Maps) of the batch, in the order of ms_files; all with the same search settings
+  - ms_files:
+      type: file
+      description: Input spectra of the batch (mzML, Thermo RAW or Bruker .d), with distinct name stems
+      pattern: "*.{mzML,raw,d}"
+  - database:
+      type: file
+      description: Target-decoy fasta file
+      pattern: "*.{fasta,fa}"
+output:
+  - batch_id:
+      type: string
+      description: Identifier of the batch
+  - metas:
+      type: list
+      description: Run records of the batch
+  - id_files_prose:
+      type: file
+      description: Percolator-rescored identifications, one per run (<ms_file stem>_prose.idparquet)
+      pattern: "*_prose.idparquet"
+  - summary:
+      type: file
+      description: ProSE search summary of the batch (shared index statistics and one entry per run)
+      pattern: "prose_*_summary.yaml"
+  - log:
+      type: file
+      description: log file
+      pattern: "*.log"
+  - version:
+      type: file
+      description: File containing software version
+      pattern: "versions.yml"
+authors:
+  - "@jpfeuffer"

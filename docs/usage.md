@@ -28,9 +28,9 @@ Search and rescoring remain per run and precede grouping. They can be reused wit
 
 Fixed modifications are read exclusively from the SDRF modification annotations. If the parsed `FixedModifications` value is empty, quantms preserves an empty fixed-modification set instead of rejecting the input or adding a default modification such as Carbamidomethyl (C). Annotate modifications according to the experimental protocol; a modification that is variable must not be declared fixed just to make the input pass validation.
 
-Variable modifications are read from the SDRF when present. If the parsed variable-modification set is empty or contains only whitespace, quantms uses `--variable_mods`, whose default is `Oxidation (M)`. Leading and trailing whitespace is removed from the selected SDRF or fallback value before validation; a whitespace-only fallback is treated as an empty set. An empty fixed-modification set with a nonempty variable-modification set is supported with Comet, MS-GF+, and Sage.
+Variable modifications are read from the SDRF when present. If the parsed variable-modification set is empty or contains only whitespace, quantms uses `--variable_mods`, whose default is `Oxidation (M)`. Leading and trailing whitespace is removed from the selected SDRF or fallback value before validation; a whitespace-only fallback is treated as an empty set. An empty fixed-modification set with a nonempty variable-modification set is supported with ProSE and Comet.
 
-For a search without either fixed or variable modifications, select Comet and/or Sage and set `variable_mods` to an empty string. When `--search_engines` includes `msgf`, quantms rejects an empty final set of both modification types: the current OpenMS MSGFPlusAdapter would otherwise enable fixed Carbamidomethyl (C). This check runs after the variable-modification fallback has been applied.
+For a search without either fixed or variable modifications, set `variable_mods` to an empty string.
 
 ### Comet fragment binning
 
@@ -40,7 +40,7 @@ For ppm fragment tolerances without Comet-specific settings, quantms guesses the
 
 Without Comet-specific bin settings, a Da SDRF tolerance keeps its existing interpretation as the adapter's half width, including the existing offset and instrument defaults. Supplying an explicit width or offset requires both values and an instrument mode. Width must be finite and at least 0.01 Da (also checked for the inherited Da path, so input tolerances below 0.005 Da are rejected); offset must be finite and between 0 and 1. An explicit offset of zero is preserved.
 
-For projects with mixed acquisition settings, use `ext.comet_fragment_bin_tol`, `ext.comet_fragment_bin_offset`, and `ext.comet_instrument` closures under `process.withName: 'COMET'`. These override the corresponding global settings. For the instrument mode, `params.instrument` is a final compatibility fallback shared with MS-GF+; use `comet_instrument` or its per-run override to change only Comet. Use verified run identifiers rather than inferring resolution from the ppm value:
+For projects with mixed acquisition settings, use `ext.comet_fragment_bin_tol`, `ext.comet_fragment_bin_offset`, and `ext.comet_instrument` closures under `process.withName: 'COMET'`. These override the corresponding global settings. For the instrument mode, `params.instrument` is a final compatibility fallback; `comet_instrument` or its per-run override takes precedence. Use verified run identifiers rather than inferring resolution from the ppm value:
 
 ```groovy
 process {
@@ -70,10 +70,9 @@ MS2PIP with ppm requires MS2PIP 4.2 or newer, which the default quantms-rescorin
 
 The pipeline supports the following mass spectrometry data file formats:
 
-- **`.raw`** - Thermo RAW files (automatically converted to mzML)
+- **`.raw`** - Thermo RAW files (read directly by OpenMS; converted to mzML with ThermoRawFileParser only when `--convert_raw` is set)
 - **`.mzML`** - Open standard mzML files
-- **`.d`** - Bruker timsTOF files (optionally converted to mzML when `--convert_dotd` is set)
-- **`.dia`** - DIA-NN native binary format (passed through without conversion)
+- **`.d`** - Bruker timsTOF directories (read directly by OpenMS; converted to mzML only when `--convert_dotd` is set)
 
 Compressed variants are supported for `.raw`, `.mzML`, and `.d` formats:
 
@@ -81,6 +80,15 @@ Compressed variants are supported for `.raw`, `.mzML`, and `.d` formats:
 - `.tar` (tar archive)
 - `.tar.gz` or `.tgz` (tar gzip compressed)
 - `.zip` (zip compressed)
+
+Thermo `.raw` files and Bruker `.d` directories are read natively by the OpenMS tools of the pipeline container (ProSE, Comet
+and ProteomicsLFQ) without an mzML conversion step. Thermo support uses the vendor RawFileReader libraries bundled in the OpenMS
+image, Bruker timsTOF (TDF) support uses OpenTIMS with OpenMS' open-source m/z (temperature-corrected `MzCalibration` table) and ion
+mobility (1/K0) calibration, so no proprietary Bruker SDK is needed (amd64 and arm64). OpenMS warns if a `.d` file has no usable
+calibration table and a linear m/z approximation is used instead. Only TDF-based `.d`
+directories (`analysis.tdf`/`analysis.tdf_bin`) are supported (natively and by `--convert_dotd`); TSF and BAF `.d` data are not. Steps that still require mzML (PSM cleaning,
+OpenMS peak picking, MS²/DeepLC feature generation, PTM localization with onsite and isobaric (TMT/iTRAQ) quantification) stop
+with an explicit error when given an unconverted vendor file; set `--convert_raw` (and/or `--convert_dotd`) for those analyses.
 
 In the respective "comment[file uri]" or "Spectra_Filepath" columns, the mass spectra files to be processed have to be listed. URIs are possible,
 and the root folder as well as the file endings can be changed in the options in case of previously downloaded, moved or converted experiments.
@@ -127,6 +135,64 @@ When you run the above command, Nextflow automatically pulls the pipeline code f
 ```bash
 nextflow pull bigbio/quantms
 ```
+
+## Search engines and rescoring
+
+The default search engine is [ProSE](https://openms.de), the OpenMS search engine (`--search_engines prose`). ProSE generates
+its own decoys when the database has none, rescores its PSMs with its in-process Percolator (`-Search:rescore true`, no external percolator
+binary), so no separate PSM rescoring step is run for it. ProSE writes its identifications directly as `.idparquet` (`-out`, OpenMS/OpenMS#10450).
+The pipeline fails if ProSE did not report an internal rescoring (e.g. too few PSMs or no decoys).
+Before rescoring, ProSE adds PeptDeep (AlphaPeptDeep ONNX models, run with ONNX Runtime) predicted fragment intensity and retention
+time features to every PSM (`--prose_peptdeep`, default `true`; instrument class `--prose_peptdeep_instrument`, collision energy is
+calibrated from the data). The pipeline fails if the OpenMS image lacks ONNX support or the models, or if no predicted features were
+added; `--prose_peptdeep false` explicitly rescores without predicted features. ProSE cannot be combined
+with other search engines, `--ms2features_enable` or `--psm_clean`. ProSE applies `--run_fdr_cutoff` per run to its Percolator q-values (must be > 0;
+use `1.0` to keep all PSMs), supports only `--fdr_level psm_level_fdrs`, and recognises existing decoys with the `--decoy_string`
+marker as prefix or suffix.
+
+### ProSE batching
+
+ProSE searches all runs of a task against one fragment index, which it builds once per task. By default, quantms puts all runs
+with the same search settings (enzyme, precursor and fragment tolerances and their units, fixed and variable modifications, as
+given per run in the SDRF; all other search parameters are pipeline-wide) into one ProSE task, so the index is built once per
+settings group. Runs with different settings are always searched in separate tasks. Within a group, runs are sorted by name and can
+be split with either (not both):
+
+- `--prose_batch_size 4`: at most 4 runs per task;
+- `--prose_batches 8`: 8 tasks of (nearly) equal size per settings group (one run per task for groups with fewer runs).
+
+Batching does not change the statistics: ProSE rescores and FDR-filters every run on its own, quantms disables ProSE's protein
+FDR (protein inference and FDR are done experiment-wide by ProteomicsLFQ) and does not merge the outputs. The task fails if
+Percolator could not rescore a run on its own (ProSE would then transfer a model from, or pool with, the other runs of the task),
+and it checks that every run's `.idparquet` is Percolator-rescored and, with `--prose_peptdeep`, has PeptDeep predicted features.
+Larger tasks need fewer index builds but hold the spectra of all their runs in memory and need more time per task; a task is
+also the unit of retry and of `-resume`, so adding, removing or changing a run re-searches its whole task. For many or large runs,
+set `--prose_batch_size` (or `--prose_batches`) so that a task fits the memory and time limits of `process_medium` (or your
+`withName: '.*:PROSE'` resources).
+
+Comet remains available (`--search_engines comet`); ProSE and Comet cannot be combined. MS-GF+ and Sage have been removed. Comet PSMs are
+rescored with OpenMS PercolatorAdapter in-process (no external percolator binary). Peptide- or protein-level Percolator FDRs
+(`--fdr_level` other than `psm_level_fdrs`) are not supported in-process and still use the external percolator binary.
+
+## Distributed feature finding (DDA-LFQ)
+
+With `--quantification_method feature_intensity` (default), ProteomicsLFQ feature detection runs as one task per run
+(`ProteomicsLFQ -detect_only -feat_dir`) producing a `.featureParquet` feature checkpoint per run. A final ProteomicsLFQ task combines
+the checkpoints (`-feat_dir`) and performs alignment, linking, protein inference, FDR filtering and quantification. This spreads the
+memory- and time-intensive feature detection across nodes and, together with `-resume`, means that changing only inference, FDR or
+protein quantification parameters re-runs only the final task. Set `--lfq_distributed_featurefinding false` to run ProteomicsLFQ as
+a single task over all runs.
+
+To reduce the number of tasks (scheduling and container startup overhead), detection can be batched with either (not both)
+`--lfq_feature_batch_size 4` (at most 4 runs per task, runs sorted by name) or `--lfq_feature_batches N` (N tasks of nearly equal
+size). Each batch still writes one checkpoint per run and the final task is unchanged, so the quantities do not depend on the
+batching. A batch is the unit of retry and of `-resume`: changing a run's input re-detects its whole batch, and changing the batch
+composition (e.g. adding runs) re-runs the batches that changed. Without batching, detection of a run starts as soon as its
+identifications are ready; with batching, detection starts once all runs are identified.
+
+With `--lfq_group_by`, each run is detected with the design of its LFQ group, and each group has its own final task that
+combines only that group's checkpoints. Batches never mix groups: `--lfq_feature_batch_size` and `--lfq_feature_batches` apply
+to each group separately.
 
 ## Migration Guide
 

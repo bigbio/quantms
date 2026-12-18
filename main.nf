@@ -48,6 +48,7 @@ workflow {
 
     main:
 
+    // Stop on removed parameters (nf-schema only warns about unknown parameters)
     validateInputParameters()
 
     // Dump parameters to JSON file for documenting the pipeline settings

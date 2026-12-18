@@ -13,24 +13,37 @@ tools:
 input:
   - mzmls:
       type: file
-      description: Input Spectra in mzML format
-      pattern: "*.mzML"
+      description: Input spectra (mzML, Thermo .raw or Bruker .d). Empty when combining feature checkpoints.
+      pattern: "*.{mzML,raw,d}"
   - id_files:
       type: file
-      description: Identifications in idXML or mzIdentML format with posterior error probabilities as score type.
+      description: Identifications with posterior error probabilities as score type. Empty when combining feature checkpoints.
       pattern: "*.idparquet"
   - expdes:
       type: file
-      description: An experimental design file
+      description: An experimental design file (of one LFQ group when --lfq_group_by is set)
+      pattern: "*.tsv"
+  - sdrf:
+      type: file
+      description: The SDRF of the runs (of one LFQ group when --lfq_group_by is set), passed on with the consensusXML
       pattern: "*.tsv"
   - fasta:
       type: file
       description: A protein database in with appended decoy sequences in FASTA format.
       pattern: "*.{fasta,fa}"
+  - checkpoints:
+      type: directory
+      description: |
+        ProteomicsLFQ feature checkpoints (one per run) produced by PROTEOMICSLFQ_DETECT.
+        When given, the tool combines them (-feat_dir) instead of running feature detection.
+      pattern: "*.featureParquet"
+  - feature_args:
+      type: string
+      description: Feature-detection parameters; must be identical to the ones used to create the checkpoints.
 output:
   - out_consensusXML:
       type: file
-      description: ConsensusXML file for visualization and further processing in OpenMS.
+      description: ConsensusXML file for visualization and further processing in OpenMS, with the SDRF of its runs.
       pattern: "*.consensusXML"
   - out_msstats:
       type: file

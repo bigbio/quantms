@@ -8,13 +8,15 @@
 // MODULES: Local to the pipeline
 //
 include { PROTEOMICSLFQ } from '../modules/local/openms/proteomicslfq/main'
+include { PROTEOMICSLFQ_DETECT } from '../modules/local/openms/proteomicslfq_detect/main'
 include { QPX_OPENMSCONSENSUS } from '../modules/bigbio/qpx/openmsconsensus/main'
-include { PREPARE_LFQ_GROUPS; group_lfq_inputs } from '../modules/local/prepare_lfq_groups/main'
+include { PREPARE_LFQ_GROUPS; group_lfq_inputs; lfq_group_runs; lfq_single_group_runs; lfq_detect_batches; lfq_combine_inputs } from '../modules/local/prepare_lfq_groups/main'
 
 //
 // SUBWORKFLOWS: Consisting of a mix of local and nf-core/modules
 //
 include { ID } from '../subworkflows/local/id/main'
+include { batchControl } from '../subworkflows/local/utils_nfcore_quantms_pipeline'
 
 /*
 ========================================================================================
@@ -40,27 +42,58 @@ workflow LFQ {
     ch_software_versions = ch_software_versions.mix(ID.out.versions)
 
     //
-    // SUBWORKFLOW: PROTEOMICSLFQ
+    // MODULE: PROTEOMICSLFQ
     //
+    // Settings that shape feature detection. Detecting and combining tasks must agree on them,
+    // since ProteomicsLFQ rejects feature checkpoints written with different settings.
+    def feature_args = proteomicsLfqFeatureArgs()
+    // Reuse the single search database for every quantification group.
+    ch_lfq_database = ch_database_wdecoy.first()
     ch_lfq_runs = ch_file_preparation_results.join(ID.out.id_results)
     ch_lfq_groups = channel.empty()
     if (params.lfq_group_by) {
         def groupColumns = params.lfq_group_by.split(',').collect { it.trim() }
         PREPARE_LFQ_GROUPS(file(params.input), ch_expdesign, groupColumns)
-        ch_quant_inputs = group_lfq_inputs(ch_lfq_runs, PREPARE_LFQ_GROUPS.out.manifest)
         ch_software_versions = ch_software_versions.mix(PREPARE_LFQ_GROUPS.out.versions)
         ch_lfq_groups = PREPARE_LFQ_GROUPS.out.manifest
-    } else {
-        ch_quant_inputs = ch_lfq_runs
-            .toList()
-            .filter { !it.isEmpty() }
-            .map { runs -> tuple(runs.collect { it[1] }, runs.collect { it[2] }) }
-            .combine(ch_expdesign)
-            .map { mzmls, ids, design -> tuple(mzmls, ids, design, file(params.input)) }
     }
-    // Reuse the single search database for every quantification group.
-    ch_lfq_database = ch_database_wdecoy.first()
-    PROTEOMICSLFQ(ch_quant_inputs, ch_lfq_database)
+
+    if (params.lfq_distributed_featurefinding && params.quantification_method == 'feature_intensity') {
+        // Each run with its LFQ group: [group_id, design, sdrf, meta, ms_file, id_file]. Without --lfq_group_by,
+        // all runs form one group with the whole design and SDRF.
+        ch_group_runs = params.lfq_group_by
+            ? lfq_group_runs(ch_lfq_runs, PREPARE_LFQ_GROUPS.out.manifest)
+            : lfq_single_group_runs(ch_lfq_runs, ch_expdesign, file(params.input))
+
+        // Scatter: feature detection tasks of one MS run each (or of --lfq_feature_batch_size runs, or
+        // --lfq_feature_batches balanced batches per LFQ group), each writing one ProteomicsLFQ feature checkpoint
+        // per run. Batches never mix LFQ groups: a run is detected with the design of its own group.
+        // Nextflow caches these tasks individually, so -resume only re-detects batches whose runs, inputs or
+        // detection settings changed; FDR, inference and quantification settings only re-run the combining task.
+        def lfq_batching = batchControl(params, 'lfq_feature_batch_size', 'lfq_feature_batches')
+        PROTEOMICSLFQ_DETECT(lfq_detect_batches(ch_group_runs, lfq_batching.size, lfq_batching.count), ch_lfq_database, feature_args)
+        ch_software_versions = ch_software_versions.mix(PROTEOMICSLFQ_DETECT.out.versions.first())
+
+        // Gather: per LFQ group, align, link, infer and quantify the group's runs from their checkpoints.
+        ch_quant_inputs = lfq_combine_inputs(ch_group_runs, PROTEOMICSLFQ_DETECT.out.checkpoint)
+    } else {
+        if (params.lfq_distributed_featurefinding) {
+            log.info "Spectral counting does not detect features: running ProteomicsLFQ as a single task."
+        }
+        if (params.lfq_group_by) {
+            ch_quant_inputs = group_lfq_inputs(ch_lfq_runs, PREPARE_LFQ_GROUPS.out.manifest)
+        } else {
+            ch_quant_inputs = ch_lfq_runs
+                .toList()
+                .filter { !it.isEmpty() }
+                .map { runs -> tuple(runs.collect { it[1] }, runs.collect { it[2] }) }
+                .combine(ch_expdesign)
+                .map { mzmls, ids, design -> tuple(mzmls, ids, design, file(params.input)) }
+        }
+        // No feature checkpoints: ProteomicsLFQ detects the features itself.
+        ch_quant_inputs = ch_quant_inputs.map { mzmls, ids, design, sdrf -> [mzmls, ids, design, sdrf, []] }
+    }
+    PROTEOMICSLFQ(ch_quant_inputs, ch_lfq_database, feature_args)
     ch_software_versions = ch_software_versions.mix(PROTEOMICSLFQ.out.versions)
 
     //
@@ -92,6 +125,28 @@ workflow LFQ {
     versions                = ch_software_versions
     msstats_in              = PROTEOMICSLFQ.out.out_msstats
     lfq_groups              = ch_lfq_groups
+}
+
+//
+// ProteomicsLFQ options that shape feature detection (part of the feature checkpoint fingerprint;
+// shared by PROTEOMICSLFQ_DETECT and PROTEOMICSLFQ, so -resume re-detects when any of them changes)
+//
+def proteomicsLfqFeatureArgs() {
+    return [
+        "-quantification_method ${params.quantification_method}",
+        "-targeted_only ${params.targeted_only}",
+        "-feature_with_id_min_score ${params.feature_with_id_min_score}",
+        params.targeted_only == false ? "-feature_without_id_min_score ${params.feature_without_id_min_score}" : '',
+        "-mass_recalibration ${params.mass_recalibration}",
+        "-Seeding:algorithm ${params.lfq_seeding_algorithm}",
+        "-Seeding:intThreshold ${params.lfq_intensity_threshold}",
+        params.quantify_decoys ? '-PeptideQuantification:quantify_decoys' : '',
+        // Identification cleanup during detection depends on the protein quantification mode (only
+        // strictly_unique_peptides keeps the protein_references that its uniqueness filter needs), so
+        // detection must use the same mode as the combining step (OpenMS/OpenMS#10481). Being part of
+        // these arguments also makes -resume re-run detection when --protein_quant changes.
+        "-protein_quantification ${params.protein_quant}",
+    ].findAll { arg -> arg }.join(' ')
 }
 
 /*

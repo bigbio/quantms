@@ -113,6 +113,33 @@ workflow QUANTMS {
         if (search_engines.size() != search_engines.unique().size()) {
             error("Duplicated search engines in the search_engines parameter: ${params.search_engines}")
         }
+        def removed_engines = search_engines.intersect(['msgf', 'sage'])
+        if (removed_engines) {
+            error("The search engine(s) ${removed_engines} have been removed from quantms (MS-GF+ and Sage are no longer supported). Use --search_engines prose (default) or comet.")
+        }
+        def unknown_engines = search_engines - ['prose', 'comet']
+        if (unknown_engines) {
+            error("Unknown search engine(s) ${unknown_engines} in --search_engines. Valid: prose, comet")
+        }
+        // ProSE rescores internally with Percolator; its results cannot be merged with external rescoring.
+        if (search_engines.contains('prose')) {
+            if (search_engines.size() > 1) {
+                error("--search_engines prose cannot be combined with other search engines (got '${params.search_engines}'). Use either prose or comet.")
+            }
+            if (params.ms2features_enable || params.psm_clean) {
+                error("--search_engines prose performs its own Percolator rescoring and does not support --ms2features_enable or --psm_clean. Use comet for MS2 feature rescoring.")
+            }
+            // ProSE's internal Percolator rescoring and its per-run filter work on PSM-level q-values only.
+            if (params.fdr_level != 'psm_level_fdrs') {
+                error("--search_engines prose supports only --fdr_level psm_level_fdrs (got '${params.fdr_level}'). Use comet for peptide- or protein-level Percolator FDR.")
+            }
+            // PercolatorAdapter treats --run_fdr_cutoff 0 as a q-value cutoff of 0, whereas ProSE treats 0 as 'no filtering'.
+            if (!(params.run_fdr_cutoff > 0)) {
+                error("--search_engines prose requires --run_fdr_cutoff > 0 (got ${params.run_fdr_cutoff}), because ProSE interprets 0 as 'no filtering'. Use 1.0 to keep all PSMs.")
+            }
+        } else if (params.fdr_level != 'psm_level_fdrs') {
+            log.warn("--fdr_level ${params.fdr_level} is only implemented by the external percolator executable; PercolatorAdapter will not use the in-process Percolator backend.")
+        }
     }
 
     // Only performing id_only subworkflows .

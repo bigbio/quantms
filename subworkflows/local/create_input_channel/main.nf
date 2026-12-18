@@ -183,12 +183,6 @@ def create_meta_channel(LinkedHashMap row, enzymes, files, wrapper) {
     }
     meta.variablemodifications = meta.variablemodifications?.toString()?.trim() ?: ''
 
-    if (params.search_engines.contains('msgf') && !meta.fixedmodifications && !meta.variablemodifications) {
-        exit(1, "ERROR: Both modification lists are empty for '${filestr}', " +
-            'but OpenMS MSGFPlusAdapter would enable fixed Carbamidomethyl (C) in this case. ' +
-            'Use Comet or Sage for a search without modifications.')
-    }
-
     enzymes += row.Enzyme
     if (enzymes.size() > 1) {
         log.error("Currently only one enzyme is supported for the whole experiment. Specified was '${enzymes}'. Check or split your SDRF.")

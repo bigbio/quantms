@@ -27,22 +27,14 @@ nextflow_function {
             expectedVariable: 'Oxidation (M)'
         ],
         [name: 'no modifications with Comet', fixed: '', variable: '', fallback: '', engines: 'comet'],
-        [name: 'no modifications with Sage', fixed: '', variable: '', fallback: '', engines: 'sage'],
+        [name: 'no modifications with ProSE', fixed: '', variable: '', fallback: '', engines: 'prose'],
         [
             name: 'whitespace fallback with Comet', fixed: '', variable: '', fallback: '  ',
             engines: 'comet', expectedVariable: ''
         ],
         [
-            name: 'null fallback with Sage', fixed: '', variable: null, fallback: null,
-            engines: 'sage', expectedVariable: ''
-        ],
-        [
-            name: 'reject MSGF implicit CAM', fixed: '', variable: '', fallback: '',
-            error: 'Both modification lists are empty'
-        ],
-        [
-            name: 'reject MSGF whitespace fallback', fixed: '', variable: '', fallback: '  ',
-            error: 'Both modification lists are empty'
+            name: 'null fallback with ProSE', fixed: '', variable: null, fallback: null,
+            engines: 'prose', expectedVariable: ''
         ],
         [
             name: 'require label', fixed: '', variable: 'Oxidation (M)', label: '',
@@ -57,7 +49,7 @@ nextflow_function {
             when {
                 params {
                     root_folder = null
-                    search_engines = example.engines ?: 'comet,msgf,sage'
+                    search_engines = example.engines ?: 'prose'
                     variable_mods = example.containsKey('fallback') ? example.fallback : 'Oxidation (M)'
                 }
                 function {
