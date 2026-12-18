@@ -1,0 +1,105 @@
+nextflow_workflow {
+    name "Distributed LFQ feature detection keeps runs, designs and checkpoints within their LFQ group"
+    script "./distributed.nf"
+    workflow "DISTRIBUTED_TEST"
+    tag "lfq_groups"
+    tag "lfq_distributed"
+
+    def grouped = [
+        group_A: [design: 'group_A_design.tsv', sdrf: 'group_A.sdrf.tsv', checkpoints: 'run1.featureParquet|run2.featureParquet'],
+        group_B: [design: 'group_B_design.tsv', sdrf: 'group_B.sdrf.tsv', checkpoints: 'run3.featureParquet'],
+    ]
+    def single = [
+        all: [design: 'design.tsv', sdrf: 'input.sdrf.tsv', checkpoints: 'run1.featureParquet|run2.featureParquet|run3.featureParquet'],
+    ]
+    def batch = { group, id, runs, design -> [group, id, runs.join('|'), runs.collect { r -> r + '.mzML' }.join('|'), runs.collect { r -> r + '.idparquet' }.join('|'), design] }
+
+    [
+        [
+            name: 'groups without batching: one run per batch, with the design of its group',
+            grouped: true,
+            batches: [
+                batch.call('group_A', 'run1', ['run1'], 'group_A_design.tsv'),
+                batch.call('group_A', 'run2', ['run2'], 'group_A_design.tsv'),
+                batch.call('group_B', 'run3', ['run3'], 'group_B_design.tsv'),
+            ],
+            inputs: grouped
+        ],
+        [
+            // size 3 would put all three runs into one batch if groups were ignored
+            name: 'groups with a batch size: batches do not cross groups',
+            grouped: true, size: 3,
+            batches: [
+                batch.call('group_A', 'run1_and_1_more', ['run1', 'run2'], 'group_A_design.tsv'),
+                batch.call('group_B', 'run3', ['run3'], 'group_B_design.tsv'),
+            ],
+            inputs: grouped
+        ],
+        [
+            name: 'groups with a batch count: the count applies to each group',
+            grouped: true, count: 1,
+            batches: [
+                batch.call('group_A', 'run1_and_1_more', ['run1', 'run2'], 'group_A_design.tsv'),
+                batch.call('group_B', 'run3', ['run3'], 'group_B_design.tsv'),
+            ],
+            inputs: grouped
+        ],
+        [
+            name: 'no groups without batching: one combining input with the whole design',
+            grouped: false,
+            batches: [
+                batch.call('all', 'run1', ['run1'], 'design.tsv'),
+                batch.call('all', 'run2', ['run2'], 'design.tsv'),
+                batch.call('all', 'run3', ['run3'], 'design.tsv'),
+            ],
+            inputs: single
+        ],
+        [
+            name: 'no groups with a batch size',
+            grouped: false, size: 2,
+            batches: [
+                batch.call('all', 'run1_and_1_more', ['run1', 'run2'], 'design.tsv'),
+                batch.call('all', 'run3', ['run3'], 'design.tsv'),
+            ],
+            inputs: single
+        ],
+        [
+            name: 'a group without checkpoints fails instead of being dropped',
+            grouped: true, drop: 'group_B',
+            error: true
+        ],
+    ].each { example ->
+        test(example.name) {
+            when {
+                workflow {
+                    """
+                    input[0] = channel.fromList(['run3', 'run1', 'run2']).map { run ->
+                        tuple([mzml_id: run], file(run + '.mzML'), file(run + '.idparquet'))
+                    }
+                    input[1] = ${example.grouped ? "channel.value(file('${projectDir}/modules/local/prepare_lfq_groups/tests/lfq_groups.tsv'))" : 'null'}
+                    input[2] = ${example.size ?: 'null'}
+                    input[3] = ${example.count ?: 'null'}
+                    input[4] = ${(example.drop ?: '').inspect()}
+                    """
+                }
+            }
+            then {
+                if (example.error) {
+                    assert workflow.failed
+                    assert (workflow.stdout + workflow.stderr).join('\n').toLowerCase().contains('join')
+                } else {
+                    assert workflow.success
+                    def batches = workflow.out.batches.collect { b -> b as List }.sort { b -> b[1] }
+                    assert batches == example.batches.sort { b -> b[1] }
+                    // one combining input per group: no runs, the group's design and SDRF, all of its checkpoints
+                    def inputs = workflow.out.inputs.collect { i -> i as List }
+                    assert inputs.size() == example.inputs.size()
+                    def by_design = inputs.collectEntries { i -> [(i[0]): i] }
+                    example.inputs.each { group, expected ->
+                        assert by_design[expected.design] == [expected.design, expected.sdrf, 0, 0, expected.checkpoints]
+                    }
+                }
+            }
+        }
+    }
+}
