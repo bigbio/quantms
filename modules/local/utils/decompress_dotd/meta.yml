@@ -1,5 +1,5 @@
 name: decompress_dotd
-description: Decompress .tar/.gz files that contain a .d file/directory
+description: Decompress .zip/.tar/.tar.gz archives that contain one Bruker .d directory, at any depth
 keywords:
   - raw
   - bruker
@@ -21,8 +21,8 @@ input:
   - rawfile:
       type: file
       description: |
-        Bruker Raw file archived using tar
-      pattern: "*.{d.tar,.tar,.gz,.d.tar.gz}"
+        Bruker .d directory archived using zip or tar
+      pattern: "*.{zip,tar,gz}"
 output:
   - meta:
       type: map

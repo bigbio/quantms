@@ -1,0 +1,73 @@
+nextflow_process {
+
+    name "Decompress Bruker .d archives"
+    script "../main.nf"
+    process "DECOMPRESS"
+    tag "decompress_dotd"
+
+    // Writes the archives {name: [directories in it]}; analysis.tdf in a directory holds its path.
+    def write_archives = """
+        def write_archive = { archive, dirs ->
+            if (archive.name.endsWith('.zip')) {
+                def zip = new java.util.zip.ZipOutputStream(archive.newOutputStream())
+                dirs.each { dir ->
+                    zip.putNextEntry(new java.util.zip.ZipEntry(dir + '/1.m/'))
+                    zip.putNextEntry(new java.util.zip.ZipEntry(dir + '/analysis.tdf'))
+                    zip.write(dir.bytes)
+                }
+                zip.close()
+            } else {
+                def content = file(archive.toString() + '_content')
+                content.resolve(dirs[0]).mkdirs()
+                content.resolve(dirs[0] + '/analysis.tdf').text = dirs[0]
+                ['tar', 'czf', archive.toString(), '-C', content.toString(), dirs[0]].execute().waitFor()
+            }
+            [[mzml_id: archive.name], archive]
+        }
+    """
+
+    test("the .d is found at any depth and named after the archive") {
+        when {
+            process {
+                """
+                ${write_archives}
+                input[0] = channel.fromList([
+                    ['top.d.zip', ['top.d']],
+                    ['nested.d.zip', ['data/some study/nested.d']],
+                    ['other_name.d.zip', ['other name.d']],
+                    ['macos.d.zip', ['data/macos 1.d', '__MACOSX/data/macos 1.d']],
+                    ['tarred.d.tar.gz', ['tarred.d']],
+                ]).map { name, dirs -> write_archive.call(file("${launchDir}/" + name), dirs) }
+                """
+            }
+        }
+        then {
+            assert process.success
+            def found = process.out.decompressed_files.collectEntries { _meta, dotd ->
+                [(path(dotd).fileName.toString()): path(dotd).resolve('analysis.tdf').text]
+            }
+            assert found == [
+                'top.d': 'top.d',
+                'nested.d': 'data/some study/nested.d',
+                'other_name.d': 'other name.d',
+                'macos.d': 'data/macos 1.d',
+                'tarred.d': 'tarred.d',
+            ]
+        }
+    }
+
+    test("an archive with several .d directories fails") {
+        when {
+            process {
+                """
+                ${write_archives}
+                input[0] = write_archive.call(file("${launchDir}/run_1.d.zip"), ['data/run_1.d', 'data/run_2.d'])
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert (process.stdout + process.stderr).any { line -> line.contains('expected one .d directory in run_1.d.zip, found 2') }
+        }
+    }
+}

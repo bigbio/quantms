@@ -36,6 +36,8 @@ process DECOMPRESS {
 
     script:
     String prefix = task.ext.prefix ?: "${meta.mzml_id}"
+    // run.d.zip, run.d.tar, run.d.tar.gz, run.zip, ... -> run.d
+    String expected_dir = compressed_file.name.replaceFirst(/(\.d)?(\.tar)?\.(zip|tar|gz)$/, '') + '.d'
 
     """
     function verify_tar {
@@ -88,15 +90,17 @@ process DECOMPRESS {
     # Fix read-only permissions from Bruker/Windows zip archives (dirs extracted as dr-xr-xr-x)
     chmod -R u+w . 2>/dev/null || true
 
-    expected_dir="${file(compressed_file.baseName).baseName}.d"
-    if [ -d "\${expected_dir}" ]; then
-        echo "Found \${expected_dir}"
+    if [ -d "${expected_dir}" ]; then
+        echo "Found ${expected_dir}"
     else
-        # Handle archives where internal directory name differs (e.g. spaces vs underscores)
-        extracted_dir=\$(find . -maxdepth 1 -name "*.d" -type d | head -1 | sed 's|^\\./||')
-        if [ -n "\${extracted_dir}" ]; then
-            mv "\${extracted_dir}" "\${expected_dir}"
+        # The .d can have another name (e.g. spaces vs underscores) or be below other directories.
+        # __MACOSX only holds the metadata macOS adds to a zip, under the same directory names.
+        mapfile -t dotd_dirs < <(find . -name __MACOSX -prune -o -type d -name "*.d" -prune -print)
+        if [ "\${#dotd_dirs[@]}" -ne 1 ]; then
+            echo "ERROR: expected one .d directory in ${compressed_file.name}, found \${#dotd_dirs[@]}: \${dotd_dirs[*]}" >&2
+            exit 1
         fi
+        mv "\${dotd_dirs[0]}" "${expected_dir}"
     fi
 
     ls -l | tee -a ${compressed_file.baseName}_decompression.log
