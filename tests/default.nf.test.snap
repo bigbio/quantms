@@ -1,0 +1,85 @@
+{
+    "-profile test": {
+        "content": [
+            {
+                "COMET": {
+                    "CometAdapter": "3.7.0-pre-HEAD-2026-10-03",
+                    "Comet": "2025.01 rev. 1 (4181df6)"
+                },
+                "MZML_INDEXING": {
+                    "FileConverter": "3.7.0-pre-HEAD-2026-10-03"
+                },
+                "PERCOLATOR": {
+                    "PercolatorAdapter": "3.7.0-pre-HEAD-2026-10-03",
+                    "percolator": "3.06.0, Build Date Mar 11 2025 11:26:42"
+                },
+                "PROTEOMICSLFQ": {
+                    "ProteomicsLFQ": "3.7.0-pre-HEAD-2026-10-03"
+                },
+                "QPX_OPENMSCONSENSUS": {
+                    "qpx": "1.4.0",
+                    "mudata": "0.4.2"
+                },
+                "SAGE": {
+                    "SageAdapter": "3.7.0-pre-HEAD-2026-10-03",
+                    "sage": null
+                },
+                "SAMPLESHEET_CHECK": {
+                    "quantms-utils": "0.0.25"
+                },
+                "SDRF_PARSING": {
+                    "sdrf-pipelines": "0.0.33"
+                },
+                "Workflow": {
+                    "bigbio/quantms": "v1.10.0"
+                }
+            },
+            [
+                "pipeline_info",
+                "pipeline_info/nf_core_quantms_software_mqc_versions.yml",
+                "pmultiqc",
+                "pmultiqc/multiqc_data",
+                "pmultiqc/multiqc_data/llms-full.txt",
+                "pmultiqc/multiqc_data/multiqc.log",
+                "pmultiqc/multiqc_data/multiqc.parquet",
+                "pmultiqc/multiqc_data/multiqc_citations.txt",
+                "pmultiqc/multiqc_data/multiqc_data.json",
+                "pmultiqc/multiqc_data/multiqc_software_versions.txt",
+                "pmultiqc/multiqc_data/multiqc_sources.txt",
+                "pmultiqc/multiqc_report.html",
+                "qpx",
+                "qpx/openms.dataset.parquet",
+                "qpx/openms.feature.parquet",
+                "qpx/openms.h5mu",
+                "qpx/openms.ontology.parquet",
+                "qpx/openms.pg.parquet",
+                "qpx/openms.protein.parquet",
+                "qpx/openms.provenance.parquet",
+                "qpx/openms.psm.parquet",
+                "qpx/openms.run.parquet",
+                "qpx/openms.sample.parquet",
+                "qpx/openms.sdrf.tsv",
+                "quant_tables",
+                "quant_tables/BSA_design.sdrf_openms_design_msstats_in.csv",
+                "sdrf",
+                "sdrf/BSA_design.sdrf.tsv",
+                "sdrf/BSA_design.sdrf_config.tsv",
+                "sdrf/BSA_design.sdrf_openms_design.tsv",
+                "sdrf/BSA_design.sdrf_parsing.log",
+                "sdrf/input_check.log"
+            ],
+            [
+                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "openms.sdrf.tsv:md5,59cfe5fa252d16d4f9af29cbaccfc5fb",
+                "BSA_design.sdrf.tsv:md5,59cfe5fa252d16d4f9af29cbaccfc5fb",
+                "BSA_design.sdrf_config.tsv:md5,55ec52ef641653244983812e1d6085a6",
+                "BSA_design.sdrf_openms_design.tsv:md5,2fc8b03f97a9d870b9008e20160c470d"
+            ]
+        ],
+        "timestamp": "2026-12-22T23:10:07.836955031",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    }
+}
