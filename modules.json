@@ -8,7 +8,8 @@
                     "onsite": {
                         "branch": "main",
                         "git_sha": "1c93e068aeca6704d042b92c26249cdd801da278",
-                        "installed_by": ["modules"]
+                        "installed_by": ["modules"],
+                        "patch": "modules/bigbio/onsite/onsite.diff"
                     },
                     "pmultiqc": {
                         "branch": "main",
