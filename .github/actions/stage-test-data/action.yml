@@ -1,7 +1,8 @@
 name: Stage test data
 description: >-
-  Download the spectra files listed in a test profile's SDRF into a cached local folder and set
-  TEST_DATA_ARGS so the pipeline reads them with --root_folder instead of staging them from PRIDE.
+  Download the SDRF, the database and the spectra files of a test profile, and the nf-core configs,
+  into cached local folders and set TEST_DATA_ARGS so the pipeline reads them from there instead of
+  staging them from GitHub and PRIDE.
 inputs:
   test_profile:
     description: Test profile in conf/tests whose input SDRF lists the files
@@ -9,13 +10,41 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Resolve the test SDRF
+    - name: Resolve the test SDRF and database
       id: resolve
       shell: bash
       run: |
-        sdrf=$(sed -nE "s/^\s*input\s*=\s*'([^']+)'.*/\1/p" "conf/tests/${{ inputs.test_profile }}.config")
+        config="conf/tests/${{ inputs.test_profile }}.config"
+        sdrf=$(sed -nE "s/^\s*input\s*=\s*'([^']+)'.*/\1/p" "$config")
+        database=$(sed -nE "s/^\s*database\s*=\s*'([^']+)'.*/\1/p" "$config")
         echo "sdrf=$sdrf" >> "$GITHUB_OUTPUT"
+        echo "database=$database" >> "$GITHUB_OUTPUT"
+        echo "sdrf_file=$(basename "$sdrf")" >> "$GITHUB_OUTPUT"
+        echo "database_file=$(basename "$database")" >> "$GITHUB_OUTPUT"
         echo "key=test-data-$(printf '%s' "$sdrf" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        echo "inputs_key=test-inputs-$(printf '%s %s' "$sdrf" "$database" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cached SDRF and database
+      id: inputs_cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/test-inputs
+        key: ${{ steps.resolve.outputs.inputs_key }}
+
+    - name: Download SDRF and database
+      if: steps.inputs_cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        SDRF: ${{ steps.resolve.outputs.sdrf }}
+        DATABASE: ${{ steps.resolve.outputs.database }}
+        INPUTS: ${{ runner.temp }}/test-inputs
+      run: |
+        set -euo pipefail
+        # raw.githubusercontent.com answers 503 or drops connections for minutes at a time, so each
+        # file is retried every 30 seconds for up to ten minutes.
+        for url in "$SDRF" "$DATABASE"; do
+          curl -fsSL --create-dirs --retry 20 --retry-delay 30 --retry-all-errors -o "$INPUTS/$(basename "$url")" "$url"
+        done
 
     - name: Restore cached test data
       id: cache
@@ -28,19 +57,18 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
-        SDRF: ${{ steps.resolve.outputs.sdrf }}
+        SDRF: ${{ runner.temp }}/test-inputs/${{ steps.resolve.outputs.sdrf_file }}
         DEST: ${{ runner.temp }}/test-data
       run: |
         set -euo pipefail
         mkdir -p "$DEST"
-        curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/test.sdrf.tsv" "$SDRF"
         # PRIDE intermittently refuses connections and cuts long transfers, so each file is
         # fetched in a loop where every new curl call resumes from the bytes already on disk.
         # A transfer that stays below 1 KB/s for a minute is dropped and resumed as well.
         # Single runners can be refused for several minutes, so the loop only gives up after
         # twenty minutes without any new bytes.
         awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) { h = tolower($i); if (h == "comment[data file]") f = i; if (h == "comment[file uri]") u = i }; next } { print $f "\t" $u }' \
-          "$RUNNER_TEMP/test.sdrf.tsv" | sort -u |
+          "$SDRF" | sort -u |
           while IFS=$'\t' read -r name uri; do
             size=0
             last_progress=$SECONDS
@@ -60,14 +88,19 @@ runs:
           done
         ls -l "$DEST"
 
+    - name: Stage nf-core configs
+      uses: ./.github/actions/stage-nf-core-configs
+
     - name: Point the pipeline at the local files
       shell: bash
       env:
         DEST: ${{ runner.temp }}/test-data
+        SDRF: ${{ runner.temp }}/test-inputs/${{ steps.resolve.outputs.sdrf_file }}
+        DATABASE: ${{ runner.temp }}/test-inputs/${{ steps.resolve.outputs.database_file }}
       run: |
         first=$(ls "$DEST" | head -1)
         case "$first" in
           *.d.zip) type=d.zip ;;
           *) type=${first##*.} ;;
         esac
-        echo "TEST_DATA_ARGS=--root_folder $DEST --local_input_type $type" >> "$GITHUB_ENV"
+        echo "TEST_DATA_ARGS=--root_folder $DEST --local_input_type $type --input $SDRF --database $DATABASE --custom_config_base $CUSTOM_CONFIG_BASE" >> "$GITHUB_ENV"

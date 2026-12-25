@@ -35,6 +35,12 @@ runs:
         version: "${{ env.NFT_VER }}"
         install-pdiff: true
 
+    - name: Stage nf-test plugins
+      uses: ./.github/actions/stage-nf-test-plugins
+
+    - name: Stage nf-core configs
+      uses: ./.github/actions/stage-nf-core-configs
+
     - name: Setup apptainer
       if: contains(inputs.profile, 'singularity')
       uses: eWaterCycle/setup-apptainer@3f706d898c9db585b1d741b4692e66755f3a1b40 # v2.0.0
