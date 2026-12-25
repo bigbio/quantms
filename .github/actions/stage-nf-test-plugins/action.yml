@@ -1,0 +1,31 @@
+name: Stage nf-test plugins
+description: >-
+  Restore the nf-test plugins from the cache, or download them with retries, so that nf-test does
+  not fetch its plugin index from GitHub at the start of every run.
+runs:
+  using: composite
+  steps:
+    - name: Restore cached nf-test plugins
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: .nf-test/plugins
+        key: nf-test-plugins-${{ env.NFT_VER }}-${{ hashFiles('nf-test.config') }}
+
+    - name: Download nf-test plugins
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        # nf-test downloads the plugins of nf-test.config, after their index on
+        # raw.githubusercontent.com, whenever it reads the file, and listing the tests does nothing
+        # else. The index can answer 503 for minutes, so this is retried every 30 seconds for up to
+        # ten minutes; nf-test then finds the index and the plugins in .nf-test/plugins.
+        for attempt in $(seq 20); do
+          if nf-test list > "$RUNNER_TEMP/nf-test-list.log" 2>&1; then
+            exit 0
+          fi
+          tail -n 3 "$RUNNER_TEMP/nf-test-list.log"
+          sleep 30
+        done
+        echo "::error::Could not download the nf-test plugins"
+        exit 1

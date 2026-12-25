@@ -24,6 +24,8 @@ runs:
       uses: nf-core/setup-nf-test@4069fbbaabe94c08faba4ad261bfa88225ba133f # v2
       with:
         version: ${{ env.NFT_VER }}
+    - name: Stage nf-test plugins
+      uses: ./.github/actions/stage-nf-test-plugins
     - name: Get number of shards
       id: shards
       shell: bash

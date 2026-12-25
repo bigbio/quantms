@@ -19,6 +19,7 @@ lint:
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
     - .github/workflows/download_pipeline.yml
+    - .github/workflows/linting.yml
     - conf/modules.config
     - conf/igenomes_ignored.config
   modules_config: false

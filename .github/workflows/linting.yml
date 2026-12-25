@@ -45,9 +45,17 @@ jobs:
       - name: Install dependencies
         run: uv tool install nf-core==${{ steps.read_yml.outputs['nf_core_version'] }}
 
+      # nf-core pipelines lint runs `nextflow config` several times, and nextflow.config includes the
+      # nf-core configs from raw.githubusercontent.com, which answers 503 at times. The lint steps set
+      # NXF_OFFLINE, which skips these includes but also stops Nextflow from downloading plugins.
+      - name: Install Nextflow plugins
+        run: |
+          nextflow plugin install "$(sed -nE "/^plugins \{/,/^\}/ s/^\s*id '([^']+)'.*/\1/p" nextflow.config | paste -sd, -)"
+
       - name: Run nf-core pipelines lint
         if: ${{ github.base_ref != 'master' && github.base_ref != 'main' }}
         env:
+          NXF_OFFLINE: true
           GITHUB_COMMENTS_URL: ${{ github.event.pull_request.comments_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_PR_COMMIT: ${{ github.event.pull_request.head.sha }}
@@ -56,6 +64,7 @@ jobs:
       - name: Run nf-core pipelines lint --release
         if: ${{ github.base_ref == 'master' || github.base_ref == 'main' }}
         env:
+          NXF_OFFLINE: true
           GITHUB_COMMENTS_URL: ${{ github.event.pull_request.comments_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_PR_COMMIT: ${{ github.event.pull_request.head.sha }}

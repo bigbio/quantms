@@ -1,0 +1,42 @@
+Changes in component 'bigbio/onsite'
+'modules/bigbio/onsite/meta.yml' is unchanged
+'modules/bigbio/onsite/environment.yml' is unchanged
+Changes in 'onsite/main.nf':
+--- modules/bigbio/onsite/main.nf
++++ modules/bigbio/onsite/main.nf
+@@ -45,6 +45,7 @@
+ 
+     // Build algorithm-specific command
+     def algorithm_cmd = ''
++    def on_failure = ''
+ 
+     if (algorithm == 'ascore') {
+         // AScore: uses -in, -id, -out, --fragment-mass-unit
+@@ -115,13 +116,21 @@
+             --min-num-psms-model ${min_num_psms} \\
+             --rt-tolerance ${rt_tolerance}${optional_flags ? ' \\\n            ' + optional_flags : ''}
+         """
++        // LucXor stops when a run has too few high-scoring PSMs to train its model. Such a run keeps
++        // the site assignments of the search engine, so that it does not stop the whole pipeline.
++        on_failure = """ || {
++            exit_code=\$?
++            grep -q 'Not enough high-scoring PSMs for model training' ${prefix}_lucxor.log || exit \$exit_code
++            echo 'WARNING: too few high-scoring PSMs to train the LucXor model, ${prefix} keeps the site assignments of the search engine' | tee -a ${prefix}_lucxor.log
++            cp -rL ${id_file} ${prefix}_lucxor.${suffix}
++        }"""
+     }
+     else {
+         error("Unknown onsite algorithm: ${algorithm}. Supported algorithms: ascore, phosphors, lucxor")
+     }
+ 
+     """
+-    ${algorithm_cmd.trim()} 2>&1 | tee ${prefix}_${algorithm}.log
++    ${algorithm_cmd.trim()} 2>&1 | tee ${prefix}_${algorithm}.log${on_failure}
+ 
+     cat <<-END_VERSIONS > versions.yml
+     "${task.process}":
+
+'modules/bigbio/onsite/tests/main.nf.test' is unchanged
+'modules/bigbio/onsite/tests/nextflow.config' is unchanged
+'modules/bigbio/onsite/tests/main.nf.test.snap' is unchanged
+************************************************************

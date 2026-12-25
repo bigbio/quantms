@@ -1,0 +1,31 @@
+name: Stage nf-core configs
+description: >-
+  Download the nf-core configs that nextflow.config includes into a cached local folder and set
+  CUSTOM_CONFIG_BASE, so that Nextflow does not fetch them from GitHub at the start of every run.
+runs:
+  using: composite
+  steps:
+    - name: Restore cached nf-core configs
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/nf-core-configs
+        key: nf-core-configs-${{ hashFiles('nextflow.config') }}
+
+    - name: Download nf-core configs
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        DEST: ${{ runner.temp }}/nf-core-configs
+      run: |
+        set -euo pipefail
+        # raw.githubusercontent.com answers 503 or drops connections for minutes at a time, so each
+        # file is retried every 30 seconds for up to ten minutes.
+        for file in nfcore_custom.config pipeline/quantms.config; do
+          curl -fsSL --create-dirs --retry 20 --retry-delay 30 --retry-all-errors \
+            -o "$DEST/$file" "https://raw.githubusercontent.com/nf-core/configs/master/$file"
+        done
+
+    - name: Point Nextflow at the local configs
+      shell: bash
+      run: echo "CUSTOM_CONFIG_BASE=${{ runner.temp }}/nf-core-configs" >> "$GITHUB_ENV"
